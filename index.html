@@ -1,1070 +1,770 @@
-<index.html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>External Client Repairs | PEMR Motorpool</title>
-<!-- STEP 3: Firebase SDK (compat version = simplest for single-file HTML) -->
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PEMR External Repair Quotations</title>
+<!-- Firebase (compat SDK) -->
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <style>
-  :root{
-    --maroon:#7A1F2B; --maroon-dk:#5a1520; --gold:#C9A227; --gold-lt:#f6edcf;
-    --ink:#222; --muted:#666; --line:#ddd; --bg:#f7f5f2; --white:#fff;
-    --ok:#2e7d32; --warn:#b26a00; --bad:#b3261e;
-  }
-  *{box-sizing:border-box}
-  body{margin:0;font-family:Arial,Helvetica,sans-serif;color:var(--ink);background:var(--bg);font-size:14px}
-  header{background:var(--maroon);color:#fff;padding:14px 20px;display:flex;align-items:center;gap:16px;flex-wrap:wrap;border-bottom:4px solid var(--gold)}
-  header h1{margin:0;font-size:20px}
-  header small{display:block;color:var(--gold-lt);font-size:12px}
-  .grow{flex:1}
-  .mode{font-size:12px;padding:4px 10px;border-radius:12px;background:var(--maroon-dk);border:1px solid var(--gold)}
-  button{font-family:inherit;font-size:13px;border:0;border-radius:4px;padding:8px 14px;cursor:pointer}
-  button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
-  .btn-gold{background:var(--gold);color:var(--maroon-dk);font-weight:bold}
-  .btn-maroon{background:var(--maroon);color:#fff}
-  .btn-ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
-  main{padding:20px;max-width:1400px;margin:0 auto}
+:root{
+  --maroon:#7A1F2B; --maroon-d:#5a1620; --maroon-l:#9b3341;
+  --gold:#C9A227; --gold-l:#f3e7bd;
+  --bg:#f5f2ee; --card:#fff; --ink:#222; --muted:#6b6b6b; --line:#e2dcd4;
+  --ok:#2e7d32; --warn:#b26a00; --bad:#b71c1c; --info:#1f5f8b;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+button{font-family:inherit}
+header.top{background:var(--maroon);color:#fff;padding:12px 18px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;border-bottom:4px solid var(--gold)}
+header.top .logo{width:42px;height:42px;border-radius:50%;background:var(--gold);color:var(--maroon);display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:18px}
+header.top h1{font-size:18px;margin:0}
+header.top .sub{font-size:12px;opacity:.85}
+header.top .spacer{flex:1}
+.pill{display:inline-block;padding:3px 10px;border-radius:12px;font-size:11px;font-weight:bold}
+.mode-online{background:#e8f5e9;color:var(--ok)}
+.mode-local{background:#fff3e0;color:var(--warn)}
+nav.tabs{display:flex;gap:4px;padding:0 18px;background:var(--maroon-d);flex-wrap:wrap}
+nav.tabs button{background:none;border:none;color:#f0e6e6;padding:11px 16px;cursor:pointer;font-size:14px;border-bottom:3px solid transparent}
+nav.tabs button.active{color:#fff;border-bottom-color:var(--gold);font-weight:bold}
+main{padding:18px;max-width:1280px;margin:0 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+.card h2{margin:0 0 12px;font-size:16px;color:var(--maroon)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:#fff;border:1px solid var(--line);border-left:5px solid var(--gold);border-radius:10px;padding:12px 14px}
+.kpi .l{font-size:12px;color:var(--muted)}
+.kpi .v{font-size:22px;font-weight:bold;color:var(--maroon);margin-top:4px}
+.kpi .s{font-size:11px;color:var(--muted);margin-top:2px}
+.btn{background:var(--maroon);color:#fff;border:none;border-radius:6px;padding:8px 14px;cursor:pointer;font-size:13px}
+.btn:hover{background:var(--maroon-l)}
+.btn.gold{background:var(--gold);color:#3a2a00}
+.btn.ghost{background:#fff;color:var(--maroon);border:1px solid var(--maroon)}
+.btn.small{padding:5px 9px;font-size:12px}
+.btn.danger{background:var(--bad)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;gap:10px}
+.g2{grid-template-columns:repeat(2,1fr)} .g3{grid-template-columns:repeat(3,1fr)} .g4{grid-template-columns:repeat(4,1fr)}
+@media(max-width:800px){.g2,.g3,.g4{grid-template-columns:1fr}}
+label{font-size:12px;color:var(--muted);display:block;margin-bottom:3px}
+input,select,textarea{width:100%;padding:8px;border:1px solid #cfc7bd;border-radius:6px;font-family:inherit;font-size:13px;background:#fff}
+textarea{resize:vertical;min-height:60px}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--gold);border-color:var(--gold)}
+table.list{width:100%;border-collapse:collapse;font-size:13px}
+table.list th{background:var(--maroon);color:#fff;text-align:left;padding:8px;font-weight:bold;white-space:nowrap}
+table.list td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+table.list tr:hover td{background:#fbf8f2}
+.num{text-align:right;white-space:nowrap}
+.tablewrap{overflow-x:auto}
+.st{display:inline-block;padding:3px 9px;border-radius:10px;font-size:11px;font-weight:bold;white-space:nowrap}
+.st-Draft{background:#eceff1;color:#455a64}
+.st-Sent{background:#e3f2fd;color:var(--info)}
+.st-Approved{background:#e8f5e9;color:var(--ok)}
+.st-Rejected{background:#ffebee;color:var(--bad)}
+.st-Expired{background:#fff3e0;color:var(--warn)}
+.st-Converted{background:var(--gold-l);color:#6b5200}
+.muted{color:var(--muted)}
+.items th{background:#f3ece3;color:var(--maroon);padding:6px;font-size:12px;text-align:left}
+.items td{padding:4px;border-bottom:1px solid var(--line)}
+.items input{padding:6px}
+.items .amt{text-align:right;font-weight:bold;white-space:nowrap;padding-right:8px}
+.sec-title{display:flex;justify-content:space-between;align-items:center;margin:14px 0 6px}
+.sec-title h3{margin:0;font-size:14px;color:var(--maroon)}
+.totals{max-width:420px;margin-left:auto}
+.totals div{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px dashed var(--line)}
+.totals .grand{font-size:17px;font-weight:bold;color:var(--maroon);border-bottom:3px double var(--maroon)}
+.banner{padding:10px 14px;border-radius:8px;margin-bottom:14px;font-size:13px}
+.banner.warn{background:#fff3e0;border:1px solid #ffcc80;color:#7a4a00}
+.lockbar{background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin-bottom:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+.modal-bg.show{display:flex}
+.modal{background:#fff;border-radius:10px;padding:18px;width:100%;max-width:560px;max-height:90vh;overflow:auto}
+.modal h3{margin:0 0 12px;color:var(--maroon)}
+.toast{position:fixed;bottom:18px;right:18px;background:#333;color:#fff;padding:10px 16px;border-radius:8px;opacity:0;transition:.3s;z-index:60;font-size:13px}
+.toast.show{opacity:1}
+.bar{height:10px;background:#eee;border-radius:5px;overflow:hidden}
+.bar>span{display:block;height:100%;background:var(--gold)}
+.hidden{display:none!important}
+.view-only input,.view-only select,.view-only textarea{background:#f7f5f2}
 
-  /* Pipeline: the signature element. Each JO moves left to right. */
-  .pipeline{display:grid;grid-template-columns:repeat(8,1fr);gap:0;background:#fff;border:1px solid var(--line);margin-bottom:18px;overflow-x:auto}
-  .stage{padding:12px 10px;border-right:1px solid var(--line);cursor:pointer;position:relative;min-width:110px;background:#fff;text-align:left}
-  .stage:last-child{border-right:0}
-  .stage .n{font-size:28px;font-weight:bold;color:var(--maroon)}
-  .stage .l{font-size:12px;color:var(--muted)}
-  .stage.active{background:var(--gold-lt);box-shadow:inset 0 -4px 0 var(--gold)}
-  .stage:hover{background:#fbf7ea}
-
-  .money{display:flex;gap:28px;flex-wrap:wrap;margin-bottom:18px;padding:12px 16px;background:#fff;border-left:4px solid var(--maroon)}
-  .money div b{display:block;font-size:20px}
-  .money div span{font-size:12px;color:var(--muted)}
-
-  .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
-  input,select,textarea{font-family:inherit;font-size:13px;padding:8px;border:1px solid #ccc;border-radius:4px;background:#fff}
-  .tablewrap{overflow-x:auto;background:#fff;border:1px solid var(--line)}
-  table{border-collapse:collapse;width:100%;min-width:1000px}
-  th{background:var(--maroon);color:#fff;text-align:left;padding:9px;font-size:12px;position:sticky;top:0}
-  td{padding:8px 9px;border-bottom:1px solid #eee;vertical-align:top}
-  tr:hover td{background:#fcfaf3}
-  .pill{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:bold;white-space:nowrap}
-  .num{text-align:right}
-  /* Every cell wraps its own text instead of overflowing or stretching the table */
-  td,th{white-space:normal;overflow-wrap:anywhere;word-break:break-word}
-  .age-bad{color:var(--bad);font-weight:bold}
-  .empty{padding:40px;text-align:center;color:var(--muted)}
-
-  dialog{border:0;border-top:5px solid var(--gold);padding:0;width:min(980px,96vw);border-radius:4px}
-  /* Line items: parts utilized + assigned personnel */
-  .items{border:1px solid var(--line);border-left:4px solid var(--gold);padding:10px;background:#fcfbf7}
-  .items-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;color:var(--maroon)}
-  .items-h small{color:var(--muted);font-weight:normal}
-  .li-wrap{overflow-x:auto}
-  table.li{min-width:640px}
-  table.li th{position:static;background:var(--maroon-dk);font-size:11px;padding:6px}
-  table.li td{padding:4px;border-bottom:1px solid #eee}
-  table.li input{width:100%;padding:6px}
-  table.li .amt{font-weight:bold;min-width:90px}
-  table.li tfoot td{font-weight:bold;border:0;padding-top:6px}
-  .rm{padding:4px 8px;color:var(--bad)}
-  .cell-list{margin:0;padding-left:16px;font-size:12px}
-  .cell-list li{margin-bottom:2px}
-  .lead{font-size:12px;color:var(--maroon);font-weight:bold}
-  dialog::backdrop{background:rgba(0,0,0,.45)}
-  .dlg-h{background:var(--maroon);color:#fff;padding:12px 16px;font-weight:bold}
-  .form{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;padding:16px}
-  .form label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
-  .form .full{grid-column:1/-1}
-  .dlg-f{display:flex;gap:8px;justify-content:flex-end;padding:12px 16px;border-top:1px solid var(--line)}
-  @media(max-width:640px){.form{grid-template-columns:1fr}}
-
-  .form label.pf-up{cursor:pointer;padding:6px 12px;border-radius:4px;font-size:13px;display:inline-block;color:var(--maroon-dk);font-weight:bold}
-  .paper{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
-  .paperSel{padding:7px}
-  .pf-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
-  .pf-list li{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);padding:5px 8px;border-radius:4px}
-  .pf-list li small{color:var(--muted);margin-left:auto}
-  .pf-list .pf-none{color:var(--muted);border-style:dashed;background:transparent}
-  .pf-ic{font-size:10px;font-weight:bold;background:var(--maroon);color:#fff;padding:2px 5px;border-radius:3px}
-  .pf-view{color:var(--maroon);font-weight:bold;word-break:break-all}
-  .pf-pill{background:#2e7d3222;color:#2e7d32;margin-top:3px}
-  dialog.roster{width:min(860px,96vw)}
-  .rbar{display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px 0}
-  .rbar #rosterQ{flex:1;min-width:200px}
-  .rlist{max-height:55vh;overflow:auto;padding:8px 16px}
-  .rg{border:1px solid var(--line);border-left:4px solid var(--maroon);margin:0 0 10px;padding:6px 10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:4px 12px}
-  .rg legend{font-weight:bold;color:var(--maroon);padding:0 6px}
-  .rg legend button{padding:2px 8px;font-size:11px;margin-left:6px}
-  .rp{display:flex;gap:8px;align-items:flex-start;padding:4px;border-radius:4px;cursor:pointer}
-  .rp:hover{background:var(--gold-lt)}
-  .rp span{display:flex;flex-direction:column}
-  .rp small{color:var(--muted);font-size:11px}
-  .rp input{margin-top:3px}
-  .toast{position:fixed;bottom:20px;right:20px;background:var(--maroon-dk);color:#fff;padding:10px 16px;border-left:4px solid var(--gold);display:none}
-
-  /* Detailed print area (built by JS right before printing) */
-  /* ===== Print layout: A4 portrait, minimum 12pt text ===== */
-  .print-only{display:none}
-  .ph{border-bottom:2px solid var(--gold);padding-bottom:4px;margin-bottom:8px}
-  .ph .co{color:var(--maroon);font-weight:bold;font-size:15pt}
-  .ph .t{font-size:13pt;font-weight:bold}
-  .ph small{color:#444;font-size:12pt;display:block}
-  .jo{border:1px solid #999;margin-bottom:8px}
-  .jo-h{background:#7A1F2B;color:#fff;padding:4px 8px;display:flex;justify-content:space-between;font-weight:bold;font-size:13pt;page-break-after:avoid;break-after:avoid}
-  .jo-info{display:grid;grid-template-columns:repeat(2,1fr);gap:3px 14px;padding:5px 8px;font-size:12pt;border-bottom:1px solid #ccc}
-  .jo-info .w2,.jo-info .w4{grid-column:1/-1}
-  .jo-info b{color:#7A1F2B;font-weight:bold;font-size:12pt;margin-right:4px}
-  .jo-sec{padding:5px 8px}
-  .jo-sec h4{margin:2px 0 4px;color:#7A1F2B;font-size:13pt;page-break-after:avoid;break-after:avoid}
-  .pt{width:100%;min-width:0;font-size:12pt;border-collapse:collapse}
-  .pt th{padding:3px 5px;font-size:12pt;position:static}
-  .pt td{padding:3px 5px;border:1px solid #bbb;line-height:1.25}
-  .pt tr{page-break-inside:avoid;break-inside:avoid}
-  .pt{table-layout:fixed}
-  .pt td.num,.pt .mg{overflow-wrap:break-word;word-break:normal}
-  .pt th{overflow-wrap:normal;word-break:normal}
-  .jo-info div,.ph,.gt span,.sigs div{overflow-wrap:anywhere;word-break:break-word}
-  .pt thead{display:table-header-group}
-  .pt tfoot td{font-weight:bold;background:#f6edcf}
-  .gt{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:6px 22px;padding:5px 8px;border-top:2px solid #C9A227;font-size:13pt}
-  .gt b{color:#7A1F2B}
-  .mg{vertical-align:middle;text-align:center}
-  .sigs{page-break-inside:avoid;break-inside:avoid;font-size:12pt}
-  .conf{display:grid;gap:22px;margin-top:14px}
-  .conf.c2{grid-template-columns:1fr 1fr}.conf.c3{grid-template-columns:1fr 1fr 1fr}
-  .conf .sl{display:block;margin-bottom:26px}
-  .conf .sline{border-top:1px solid #000;margin-bottom:2px}
-  .conf small{color:#444;font-size:12pt}
-
-  .sign{display:none}
-  /* Shared by real print and the hidden fit-to-page measurement */
-  .measure .print-only{display:block}
-  .measure .sign{display:grid}
-  .sign-on{grid-template-columns:repeat(3,1fr);gap:22px;margin-top:12px}
-  .sign-on > div .sl{display:block;margin-bottom:26px}
-  .sign-on > div .sline{border-top:1px solid #000;margin-bottom:2px}
-  .measure{position:absolute;left:-10000px;top:0;width:194mm;background:#fff;font-size:14px}
-  @media print{
-    header .grow~*,.toolbar,.act,.pipeline{display:none!important}
-    body{background:#fff}
-    th{background:#7A1F2B!important;color:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-    header,.money,.tablewrap,dialog,.toast{display:none!important}
-    main{padding:0;max-width:none;zoom:var(--fit,1)}
-    .print-only{display:block}
-    .jo-h,.pt tfoot td,.pt th{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-    .sign{display:grid}
-  }
-  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* ---------- PRINT ---------- */
+#printArea{display:none}
+@media print{
+  @page{size:A4 portrait;margin:12mm 12mm 14mm}
+  body{background:#fff;font-size:11pt}
+  body>*:not(#printArea){display:none!important}
+  #printArea{display:block}
+}
+.pq{font-family:Arial,Helvetica,sans-serif;color:#111;font-size:11pt}
+.pq .hd{display:flex;align-items:center;gap:12px;border-bottom:3px solid #7A1F2B;padding-bottom:8px}
+.pq .hd .lg{width:54px;height:54px;border-radius:50%;background:#7A1F2B;color:#C9A227;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:20px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pq .hd .co{font-size:16pt;font-weight:bold;color:#7A1F2B}
+.pq .hd .dv{font-size:11pt;font-weight:bold}
+.pq .hd .ad{font-size:10pt;color:#444}
+.pq .gold{height:3px;background:#C9A227;margin:2px 0 10px;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pq h2{text-align:center;font-size:15pt;letter-spacing:2px;margin:6px 0 10px;color:#7A1F2B}
+.pq table{width:100%;border-collapse:collapse}
+.pq .info td{padding:3px 6px;font-size:10.5pt;vertical-align:top}
+.pq .info td.k{font-weight:bold;width:110px;white-space:nowrap}
+.pq .box{border:1px solid #999;padding:6px 8px;margin:8px 0;font-size:10.5pt}
+.pq .it th{background:#7A1F2B;color:#fff;padding:5px;font-size:10pt;border:1px solid #7A1F2B;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pq .it td{border:1px solid #bbb;padding:4px 5px;font-size:10.5pt;vertical-align:top}
+.pq .it .sh td{background:#f3ece3;font-weight:bold;color:#7A1F2B;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pq .tot{width:300px;margin-left:auto;margin-top:6px}
+.pq .tot td{padding:3px 6px;font-size:10.5pt}
+.pq .tot .g td{font-weight:bold;font-size:12pt;border-top:2px solid #7A1F2B;color:#7A1F2B}
+.pq .words{font-size:10pt;font-style:italic;margin-top:6px}
+.pq .terms{font-size:9.5pt;margin-top:8px}
+.pq .terms ol{margin:4px 0 0 18px;padding:0}
+.pq .sig{display:flex;justify-content:space-between;gap:14px;margin-top:22px;page-break-inside:avoid}
+.pq .sig>div{flex:1;font-size:10pt}
+.pq .sig .ln{border-top:1px solid #000;margin-top:30px;padding-top:2px;font-weight:bold;text-align:center}
+.pq .sig .tt{text-align:center;font-size:9.5pt}
+.pq .conf{border:1px solid #999;padding:8px;margin-top:16px;font-size:10pt;page-break-inside:avoid}
+.pq .ft{margin-top:10px;font-size:8.5pt;color:#666;text-align:center;border-top:1px solid #ccc;padding-top:4px}
 </style>
-<style id="pageStyle">@media print{@page{size:A4 portrait;margin:10mm}}</style>
 </head>
 <body>
 
-<header>
+<header class="top">
+  <div class="logo">BB</div>
   <div>
-    <h1>External Client Repairs</h1>
-    <small>Bigben Motorpool · PEMR Job Orders for outside clients</small>
+    <h1>External Repair Quotation System</h1>
+    <div class="sub">Bigben Group of Companies · PEMR Motorpool Division</div>
   </div>
-  <div class="grow"></div>
-  <span class="mode" id="mode">Offline mode</span>
-  <button class="btn-gold" id="btnNew">New job order</button>
-  <button class="btn-ghost" style="color:#fff;border-color:var(--gold)" id="btnLock">Unlock editing</button>
+  <div class="spacer"></div>
+  <span id="modePill" class="pill mode-local">Local mode</span>
 </header>
+<nav class="tabs" id="tabs">
+  <button data-tab="dash" class="active">Dashboard</button>
+  <button data-tab="list">Quotations</button>
+  <button data-tab="edit">+ New Quotation</button>
+  <button data-tab="cust">Customers</button>
+  <button data-tab="set">Settings</button>
+</nav>
 
 <main>
-  <div class="pipeline" id="pipeline"></div>
-
-  <div class="money" id="money"></div>
-
-  <div class="toolbar">
-    <input id="q" placeholder="Search JO, client, plate, complaint…" style="min-width:260px">
-    <select id="fClient"><option value="">All clients</option></select>
-    <button class="btn-ghost" id="btnClear">Show all</button>
-    <div class="grow"></div>
-    <button class="btn-ghost" id="btnImport">Import past billings</button>
-    <button class="btn-ghost" id="btnCsv">Export CSV</button>
-    <label class="paper">Paper
-      <select id="paper" class="paperSel"><option value="portrait">A4 Portrait</option><option value="landscape">A4 Landscape</option></select></label>
-    <button class="btn-maroon" id="btnPrint">Print report</button>
+  <div id="localBanner" class="banner warn hidden">
+    <b>Local mode:</b> Firebase is not configured, so quotations are saved in this browser only. Fill in <code>FIREBASE_CONFIG</code> in index.html to share data across devices.
+  </div>
+  <div class="lockbar">
+    <span id="lockState">🔒 View only</span>
+    <span class="spacer" style="flex:1"></span>
+    <button class="btn small gold" id="lockBtn">Unlock editing</button>
   </div>
 
-  <div class="tablewrap">
-    <table>
-      <thead><tr>
-        <th>JO No.</th><th>Date in</th><th>Client</th><th>Unit / Plate</th><th>Complaint / scope</th>
-        <th>Parts utilized</th><th>Assigned personnel</th><th>Status</th><th>Days</th><th class="num">Parts</th><th class="num">Labor</th>
-        <th class="num">Total</th><th>SOA No.</th><th class="act"></th>
-      </tr></thead>
-      <tbody id="rows"></tbody>
-    </table>
-  </div>
+  <!-- DASHBOARD -->
+  <section id="tab-dash">
+    <div class="kpis" id="kpis"></div>
+    <div class="grid g2">
+      <div class="card"><h2>By status</h2><div id="byStatus"></div></div>
+      <div class="card"><h2>Top customers (quoted value)</h2><div id="byCustomer"></div></div>
+    </div>
+    <div class="card"><h2>Needs follow-up</h2><div class="tablewrap" id="followUp"></div></div>
+  </section>
 
-  <div class="print-only" id="printArea"></div>
+  <!-- LIST -->
+  <section id="tab-list" class="hidden">
+    <div class="card">
+      <div class="row" style="margin-bottom:10px">
+        <input id="fSearch" placeholder="Search quote no., customer, unit, plate…" style="flex:2;min-width:200px">
+        <select id="fStatus" style="flex:1;min-width:130px"><option value="">All statuses</option></select>
+        <select id="fCust" style="flex:1;min-width:150px"><option value="">All customers</option></select>
+        <input id="fFrom" type="date" style="flex:1;min-width:130px" title="From">
+        <input id="fTo" type="date" style="flex:1;min-width:130px" title="To">
+        <button class="btn ghost small" id="csvBtn">Export CSV</button>
+      </div>
+      <div class="tablewrap" id="listTable"></div>
+    </div>
+  </section>
 
-  <div class="sigs">
-  <div class="sign sign-on">
-    <div><span class="sl">Prepared by:</span><div class="sline"></div><b>Kristyle Grace Cantuba</b><br>Junior Motorpool Supervisor</div>
-    <div><span class="sl">Noted by:</span><div class="sline"></div><b>Jose Jonel Climaco</b><br>EMR Manager</div>
-    <div><span class="sl">Approved by:</span><div class="sline"></div><b>Engr. Michael Rodulfo</b><br>Division Engineer</div>
-  </div>
-  <div class="print-only" id="printAck"></div>
-  </div>
+  <!-- EDITOR -->
+  <section id="tab-edit" class="hidden">
+    <div class="card" id="editorCard">
+      <div class="row" style="justify-content:space-between;margin-bottom:10px">
+        <h2 id="edTitle" style="margin:0">New Quotation</h2>
+        <div class="row">
+          <button class="btn ghost small" id="edPrint">🖨 Print / PDF</button>
+          <button class="btn ghost small" id="edDup">Duplicate</button>
+          <button class="btn danger small" id="edDel">Delete</button>
+          <button class="btn gold" id="edSave">💾 Save</button>
+        </div>
+      </div>
+      <div class="grid g4">
+        <div><label>Quotation No.</label><input id="q_no"></div>
+        <div><label>Date</label><input id="q_date" type="date"></div>
+        <div><label>Validity (days)</label><input id="q_valid" type="number" min="1"></div>
+        <div><label>Status</label><select id="q_status"></select></div>
+      </div>
+      <div class="sec-title"><h3>Customer</h3><button class="btn ghost small" id="newCustQuick">+ New customer</button></div>
+      <div class="grid g3">
+        <div><label>Customer</label><select id="q_cust"></select></div>
+        <div><label>Attention / Contact person</label><input id="q_attn"></div>
+        <div><label>CC</label><input id="q_cc"></div>
+      </div>
+      <div class="sec-title"><h3>Unit</h3></div>
+      <div class="grid g4">
+        <div><label>Unit / Equipment</label><input id="q_unit" placeholder="e.g. Hino Tractor Head"></div>
+        <div><label>Plate / Serial No.</label><input id="q_plate"></div>
+        <div><label>Odometer / Hour meter</label><input id="q_odo"></div>
+        <div><label>Reference / JO No.</label><input id="q_ref"></div>
+      </div>
+      <div class="grid g2" style="margin-top:10px">
+        <div><label>Complaint / Findings</label><textarea id="q_find"></textarea></div>
+        <div><label>Scope of work</label><textarea id="q_scope"></textarea></div>
+      </div>
+
+      <div class="sec-title"><h3>Parts &amp; Materials</h3><button class="btn ghost small" data-add="parts">+ Add row</button></div>
+      <div class="tablewrap"><table class="items" style="width:100%" id="t_parts"></table></div>
+      <div class="sec-title"><h3>Labor</h3><button class="btn ghost small" data-add="labor">+ Add row</button></div>
+      <div class="tablewrap"><table class="items" style="width:100%" id="t_labor"></table></div>
+      <div class="sec-title"><h3>Other charges (towing, consumables, outside services)</h3><button class="btn ghost small" data-add="other">+ Add row</button></div>
+      <div class="tablewrap"><table class="items" style="width:100%" id="t_other"></table></div>
+      <datalist id="dlParts"></datalist><datalist id="dlLabor"></datalist><datalist id="dlOther"></datalist>
+
+      <div class="grid g2" style="margin-top:16px">
+        <div>
+          <div class="grid g2">
+            <div><label>Discount type</label><select id="q_disc_t"><option value="amt">Amount (₱)</option><option value="pct">Percent (%)</option></select></div>
+            <div><label>Discount</label><input id="q_disc" type="number" min="0" step="0.01"></div>
+          </div>
+          <div style="margin-top:10px"><label>VAT treatment</label>
+            <select id="q_vat">
+              <option value="exclusive">Prices are VAT-exclusive (add VAT)</option>
+              <option value="inclusive">Prices are VAT-inclusive</option>
+              <option value="none">No VAT</option>
+            </select>
+          </div>
+          <div style="margin-top:10px"><label>Terms &amp; conditions (one per line)</label><textarea id="q_terms" style="min-height:130px"></textarea></div>
+          <div style="margin-top:10px"><label>Internal notes (not printed)</label><textarea id="q_notes"></textarea></div>
+        </div>
+        <div class="totals" id="totalsBox"></div>
+      </div>
+      <div class="muted" id="edMeta" style="margin-top:10px;font-size:12px"></div>
+    </div>
+  </section>
+
+  <!-- CUSTOMERS -->
+  <section id="tab-cust" class="hidden">
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:10px">
+        <h2 style="margin:0">Customers</h2>
+        <button class="btn gold" id="addCust">+ Add customer</button>
+      </div>
+      <div class="tablewrap" id="custTable"></div>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="tab-set" class="hidden">
+    <div class="card" id="setCard">
+      <h2>Letterhead</h2>
+      <div class="grid g2">
+        <div><label>Company name</label><input id="s_company"></div>
+        <div><label>Division</label><input id="s_division"></div>
+        <div><label>Address</label><input id="s_address"></div>
+        <div><label>Contact (phone / email)</label><input id="s_contact"></div>
+      </div>
+      <h2 style="margin-top:16px">Quotation defaults</h2>
+      <div class="grid g4">
+        <div><label>Number prefix</label><input id="s_prefix"></div>
+        <div><label>VAT rate (%)</label><input id="s_vat" type="number" step="0.01"></div>
+        <div><label>Default validity (days)</label><input id="s_valid" type="number"></div>
+        <div><label>Default VAT treatment</label><select id="s_vatmode"><option value="exclusive">VAT-exclusive</option><option value="inclusive">VAT-inclusive</option><option value="none">No VAT</option></select></div>
+      </div>
+      <div style="margin-top:10px"><label>Default terms &amp; conditions (one per line)</label><textarea id="s_terms" style="min-height:140px"></textarea></div>
+      <h2 style="margin-top:16px">Signatories</h2>
+      <div class="grid g3">
+        <div><label>Prepared by — name</label><input id="s_p1n"><label style="margin-top:6px">Title</label><input id="s_p1t"></div>
+        <div><label>Noted by — name</label><input id="s_p2n"><label style="margin-top:6px">Title</label><input id="s_p2t"></div>
+        <div><label>Approved by — name</label><input id="s_p3n"><label style="margin-top:6px">Title</label><input id="s_p3t"></div>
+      </div>
+      <div class="row" style="margin-top:14px">
+        <button class="btn gold" id="saveSet">💾 Save settings</button>
+        <span class="spacer" style="flex:1"></span>
+        <button class="btn ghost small" id="backupBtn">⬇ Backup (JSON)</button>
+        <label class="btn ghost small" style="margin:0;color:var(--maroon)">⬆ Restore<input type="file" id="restoreInp" accept=".json" class="hidden"></label>
+      </div>
+    </div>
+  </section>
 </main>
 
-<dialog id="dlg">
-  <div class="dlg-h" id="dlgTitle">New job order</div>
-  <form class="form" id="frm" method="dialog">
-    <label>JO No.<input name="joNo" readonly></label>
-    <label>Date received<input type="date" name="dateIn" required></label>
-    <label>Client<input name="client" list="clientList" placeholder="e.g. Feedmix Specialist" required></label>
-    <label>Contact person / number<input name="contact"></label>
-    <label>Unit description<input name="unit" placeholder="e.g. Isuzu Forward 6W"></label>
-    <label>Plate / body no.<input name="plate"></label>
-    <label class="full">Complaint / scope of work<textarea name="scope" rows="3"></textarea></label>
-    <div class="full items">
-      <div class="items-h"><b>Parts utilized <small>· amount = qty × unit cost</small></b>
-        <span><button type="button" class="btn-ghost" id="addPartsMany">Add multiple</button>
-        <button type="button" class="btn-ghost" id="addParts">Add part</button></span></div>
-      <div class="li-wrap"><table class="li">
-        <thead><tr><th>Part description</th><th>Part no.</th><th>Qty</th><th>Unit</th><th>Unit cost (₱)</th><th>Source / PR no.</th><th>Amount</th><th></th></tr></thead>
-        <tbody id="partsBody"></tbody>
-        <tfoot><tr><td colspan="6" style="text-align:right">Total parts</td><td class="num" id="partsTot">₱0.00</td><td></td></tr></tfoot>
-      </table></div>
-    </div>
-    <div class="full items">
-      <div class="items-h"><b>Assigned personnel <small>· amount = hours × rate</small></b>
-        <span><button type="button" class="btn-gold" id="pickRoster">Pick from roster</button>
-        <button type="button" class="btn-ghost" id="addPersMany">Add multiple</button>
-        <button type="button" class="btn-ghost" id="addPers">Add personnel</button></span></div>
-      <div class="li-wrap"><table class="li">
-        <thead><tr><th>Name</th><th>Position</th><th>Task done</th><th>Date</th><th>Hours</th><th>Rate/hr (₱)</th><th>Amount</th><th></th></tr></thead>
-        <tbody id="persBody"></tbody>
-        <tfoot><tr><td colspan="6" style="text-align:right">Total labor</td><td class="num" id="persTot">₱0.00</td><td></td></tr></tfoot>
-      </table></div>
-    </div>
-    <label>Lead mechanic / foreman<input name="mechanic" list="staffList"></label>
-    <label>Status<select name="status" id="statusSel"></select></label>
-    <label>Parts cost (₱) <small id="partsHint"></small><input type="number" step="0.01" name="parts" value="0"></label>
-    <label>Labor cost (₱) <small id="laborHint"></small><input type="number" step="0.01" name="labor" value="0"></label>
-    <label>Date completed<input type="date" name="dateDone"></label>
-    <label>Date released<input type="date" name="dateOut"></label>
-    <label>SOA / billing no.<input name="soa"></label>
-    <label>Date paid<input type="date" name="datePaid"></label>
-    <div class="full items pf">
-      <div class="items-h"><b>Proof of payment <small>· photo of receipt, deposit slip, transfer screenshot, or PDF</small></b>
-        <label class="btn-gold pf-up">Attach file<input type="file" id="proofInput" accept="image/*,application/pdf" multiple hidden></label></div>
-      <ul id="proofList" class="pf-list"></ul>
-      <label style="margin-top:6px">Or link to file (Google Drive, etc.)<input name="proofLink" type="url" placeholder="https://drive.google.com/…"></label>
-    </div>
-    <label class="full">Remarks<textarea name="remarks" rows="2"></textarea></label>
-  </form>
-  <div class="dlg-f">
-    <button class="btn-ghost" id="btnDel" style="margin-right:auto;color:var(--bad)">Delete</button>
-    <select id="paper2" class="paperSel" title="Paper orientation"><option value="portrait">A4 Portrait</option><option value="landscape">A4 Landscape</option></select>
-    <button class="btn-ghost" id="btnPrintOne">Print this JO</button>
-    <button class="btn-ghost" id="btnCancel">Cancel</button>
-    <button class="btn-maroon" id="btnSave">Save job order</button>
+<!-- Modals -->
+<div class="modal-bg" id="pinModal"><div class="modal" style="max-width:320px">
+  <h3>Enter PIN</h3>
+  <input id="pinInp" type="password" inputmode="numeric" placeholder="PIN" autocomplete="off">
+  <div class="row" style="margin-top:12px;justify-content:flex-end">
+    <button class="btn ghost" data-close="pinModal">Cancel</button><button class="btn" id="pinOk">Unlock</button>
   </div>
-</dialog>
-<dialog id="rosterDlg" class="roster">
-  <div class="dlg-h">Pick personnel from roster</div>
-  <div class="rbar">
-    <input id="rosterQ" placeholder="Search name, position or section…">
-    <input id="rosterTask" placeholder="Task done (optional, shared)">
-    <input id="rosterDate" type="date">
+</div></div>
+
+<div class="modal-bg" id="custModal"><div class="modal">
+  <h3 id="custModalTitle">Customer</h3>
+  <div class="grid g2">
+    <div style="grid-column:1/-1"><label>Customer / Company name *</label><input id="c_name"></div>
+    <div><label>Contact person</label><input id="c_contact"></div>
+    <div><label>Position</label><input id="c_pos"></div>
+    <div style="grid-column:1/-1"><label>Address</label><input id="c_addr"></div>
+    <div><label>Phone</label><input id="c_phone"></div>
+    <div><label>Email</label><input id="c_email"></div>
+    <div><label>TIN</label><input id="c_tin"></div>
+    <div><label>Default CC</label><input id="c_cc"></div>
   </div>
-  <div id="rosterList" class="rlist"></div>
-  <div class="dlg-f">
-    <button class="btn-ghost" id="rosterCancel">Cancel</button>
-    <button class="btn-maroon" id="rosterAdd">Add selected</button>
+  <div class="row" style="margin-top:14px;justify-content:space-between">
+    <button class="btn danger small" id="custDel">Delete</button>
+    <div class="row"><button class="btn ghost" data-close="custModal">Cancel</button><button class="btn" id="custSave">Save</button></div>
   </div>
-</dialog>
-<datalist id="clientList"></datalist>
-<datalist id="partList"></datalist>
-<datalist id="staffList"></datalist>
+</div></div>
+
 <div class="toast" id="toast"></div>
+<div id="printArea"></div>
 
 <script>
-/* =====================================================================
-   STEP 2: Paste your Firebase config here (Project settings > Your apps).
-   Leave apiKey empty to run in Offline mode (saves to this browser only).
-   ===================================================================== */
-const firebaseConfig = {
+/* =========================================================
+   CONFIGURATION
+   Paste your Firebase web config below. Leave apiKey empty
+   to run in Local mode (data stays in this browser only).
+   ========================================================= */
+const FIREBASE_CONFIG = {
   apiKey: "AIzaSyB_9CwYHMCUpPlSMT3ES6WlPcFr1EE8UaY",
   authDomain: "pemr---external-repairs.firebaseapp.com",
   projectId: "pemr---external-repairs",
   storageBucket: "pemr---external-repairs.firebasestorage.app",
   messagingSenderId: "441751082916",
-  appId: "1:441751082916:web:4b65b65a5baa6766bd5331",
-  measurementId: "G-HWLLRTT21P"
+  appId: "1:441751082916:web:4b65b65a5baa6766bd5331"
 };
-const COLLECTION = "externalRepairs";   // Firestore collection name
-const EDIT_PIN   = "EMR6767";           // PIN to unlock editing
+const EDIT_PIN = "EMR6767";
+/* Firestore rules (Firebase console → Firestore → Rules):
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} { allow read, write: if true; }
+  }
+}
+*/
 
-/* Workflow stages, in order. Edit names here if your process differs. */
-const STAGES = [
-  {k:"Received",      c:"#555"},
-  {k:"Diagnosing",    c:"#6a4c93"},
-  {k:"Waiting parts", c:"#b26a00"},
-  {k:"In progress",   c:"#1565c0"},
-  {k:"Completed",     c:"#2e7d32"},
-  {k:"Released",      c:"#00796b"},
-  {k:"Billed",        c:"#7A1F2B"},
-  {k:"Paid",          c:"#8a6d00"}
+const STATUSES = ["Draft","Sent","Approved","Rejected","Converted"];
+const STATUS_LABEL = {Draft:"Draft",Sent:"Sent",Approved:"Approved",Rejected:"Rejected",Converted:"Converted to JO",Expired:"Expired"};
+const DEFAULT_SETTINGS = {
+  company:"BIGBEN GROUP OF COMPANIES",
+  division:"PEMR Motorpool Division",
+  address:"National Road, Dampol 1st, Pulilan, Bulacan",
+  contact:"",
+  prefix:"PEMR-Q",
+  vatRate:12, validity:15, vatMode:"exclusive",
+  terms:[
+    "All prices are in Philippine Peso (PHP) and valid for the period stated above.",
+    "Parts prices are subject to change depending on supplier availability at the time of purchase.",
+    "Additional findings during repair will be quoted separately and done only upon customer approval.",
+    "Repair will start upon receipt of the signed conforme below.",
+    "Payment is due upon release of the unit unless otherwise agreed in writing.",
+    "Units not claimed within seven (7) days after completion notice may be subject to storage charges."
+  ].join("\n"),
+  p1n:"Kristyle Grace Cantuba", p1t:"Junior Motorpool Supervisor",
+  p2n:"Jose Jonel Climaco", p2t:"EMR Manager",
+  p3n:"Engr. Michael Rodulfo", p3t:"Division Engineer"
+};
+const SEED_CUSTOMERS = [
+  {name:"Feedmix Specialist, Inc.", contact:"Mr. Orly Bernardo"},
+  {name:"Mr. Benjamin M. Eusebio", contact:"Mr. Benjamin M. Eusebio", cc:"Ms. Nenita Avendaño – Accounting Head"},
+  {name:"Mr. Zoe Calingasa", contact:"Mr. Zoe Calingasa"},
+  {name:"Dainam", contact:"Mr. Cuong Huy Nguyen"}
 ];
 
-/* ---------- state ---------- */
-let data = [], unlocked = false, stageFilter = "", editingId = null, db = null;
-const $ = s => document.querySelector(s);
-const peso = n => "₱" + (Number(n)||0).toLocaleString("en-PH",{minimumFractionDigits:2,maximumFractionDigits:2});
-const today = () => new Date().toISOString().slice(0,10);
-const esc = s => String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-function toast(m){const t=$("#toast");t.textContent=m;t.style.display="block";setTimeout(()=>t.style.display="none",2200)}
+/* ---------------- helpers ---------------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const n2 = v => { const x = parseFloat(v); return isNaN(x) ? 0 : x; };
+const peso = v => "₱" + n2(v).toLocaleString("en-PH",{minimumFractionDigits:2,maximumFractionDigits:2});
+const num = v => n2(v).toLocaleString("en-PH",{minimumFractionDigits:2,maximumFractionDigits:2});
+const uid = p => p + "_" + Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const todayStr = () => { const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
+const addDays = (s,n) => { const d=new Date(s+"T00:00:00"); d.setDate(d.getDate()+n2(n)); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
+const fmtDate = s => { if(!s) return ""; const d=new Date(s+"T00:00:00"); return d.toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"}); };
+const r2 = v => Math.round(n2(v)*100)/100;
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),2200); }
 
-/* ---------- data layer: Firebase if configured, else localStorage ---------- */
-const store = {
-  init(){
-    if(firebaseConfig.apiKey && typeof firebase==="undefined"){
-      $("#mode").textContent = "No internet · Offline";
-      toast("Cannot reach Firebase. Check internet, then refresh.");
+function amountInWords(amount){
+  const ones=["","One","Two","Three","Four","Five","Six","Seven","Eight","Nine","Ten","Eleven","Twelve","Thirteen","Fourteen","Fifteen","Sixteen","Seventeen","Eighteen","Nineteen"];
+  const tens=["","","Twenty","Thirty","Forty","Fifty","Sixty","Seventy","Eighty","Ninety"];
+  const three = n => { let s=""; if(n>=100){ s+=ones[Math.floor(n/100)]+" Hundred"; n%=100; if(n) s+=" "; }
+    if(n>=20){ s+=tens[Math.floor(n/10)]; if(n%10) s+="-"+ones[n%10]; } else if(n>0) s+=ones[n]; return s; };
+  const words = n => { if(n===0) return "Zero"; const sc=["","Thousand","Million","Billion"]; let out=[],i=0;
+    while(n>0){ const c=n%1000; if(c) out.unshift(three(c)+(sc[i]?" "+sc[i]:"")); n=Math.floor(n/1000); i++; } return out.join(" "); };
+  const a = r2(amount); const p = Math.floor(a); const c = Math.round((a-p)*100);
+  return words(p) + " Pesos" + (c ? " and " + words(c) + " Centavos" : "") + " Only";
+}
+
+/* ---------------- data layer ---------------- */
+const Store = {
+  mode:"local", db:null,
+  quotes:[], customers:[], settings:{...DEFAULT_SETTINGS},
+  lsGet(k,d){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch(e){ return d; } },
+  lsSet(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} },
+  cache(){ this.lsSet("pemrq_quotes",this.quotes); this.lsSet("pemrq_customers",this.customers); this.lsSet("pemrq_settings",this.settings); },
+  async init(){
+    this.quotes = this.lsGet("pemrq_quotes",[]);
+    this.customers = this.lsGet("pemrq_customers",[]);
+    this.settings = {...DEFAULT_SETTINGS, ...this.lsGet("pemrq_settings",{})};
+    if(FIREBASE_CONFIG.apiKey && window.firebase){
+      try{
+        firebase.initializeApp(FIREBASE_CONFIG);
+        this.db = firebase.firestore();
+        this.mode = "online";
+        this.db.collection("quotations").onSnapshot(s=>{ this.quotes=s.docs.map(d=>d.data()); this.cache(); refreshAll(); }, e=>console.error(e));
+        this.db.collection("customers").onSnapshot(s=>{
+          this.customers=s.docs.map(d=>d.data());
+          if(!this.customers.length && !this._seeded){ this._seeded=true; seedCustomers(); }
+          this.cache(); refreshAll(); }, e=>console.error(e));
+        this.db.collection("settings").doc("main").onSnapshot(d=>{ if(d.exists){ this.settings={...DEFAULT_SETTINGS,...d.data()}; this.cache(); refreshAll(); } });
+      }catch(e){ console.error(e); this.mode="local"; }
     }
-    if(firebaseConfig.apiKey && typeof firebase!=="undefined"){
-      firebase.initializeApp(firebaseConfig);
-      db = firebase.firestore();
-      $("#mode").textContent = "Live · Firebase";
-      db.collection(COLLECTION).onSnapshot(snap=>{
-        data = snap.docs.map(d=>({id:d.id,...d.data()}));
-        render();
-      }, err=>{ toast("Firebase error: "+err.message); });
-    } else {
-      try{ data = JSON.parse(localStorage.getItem(COLLECTION)||"[]"); }catch(e){ data=[]; }
-      render();
-    }
+    if(this.mode==="local" && !this.customers.length) seedCustomers();
   },
-  saveLocal(){ try{ localStorage.setItem(COLLECTION, JSON.stringify(data)); }catch(e){} },
-  async upsert(rec){
-    rec.updatedAt = new Date().toISOString();
-    if(!rec.id) rec.id = this.newId();
-    if(db){
-      const {id,...body} = rec;
-      await db.collection(COLLECTION).doc(id).set(body,{merge:true});
-    } else {
-      const i = data.findIndex(r=>r.id===rec.id);
-      if(i>=0) data[i] = rec; else data.push(rec);
-      this.saveLocal(); render();
-    }
-    return rec.id;
+  async put(col,obj){
+    const arr = col==="quotations"?this.quotes:this.customers;
+    const i = arr.findIndex(x=>x.id===obj.id); if(i>=0) arr[i]=obj; else arr.push(obj);
+    this.cache();
+    if(this.mode==="online") await this.db.collection(col).doc(obj.id).set(obj);
   },
-  newId(){ return db ? db.collection(COLLECTION).doc().id : "L"+Date.now()+Math.random().toString(36).slice(2,6); },
-  async remove(id){
-    if(db) await db.collection(COLLECTION).doc(id).delete();
-    else { data = data.filter(r=>r.id!==id); this.saveLocal(); render(); }
+  async del(col,id){
+    if(col==="quotations") this.quotes=this.quotes.filter(x=>x.id!==id); else this.customers=this.customers.filter(x=>x.id!==id);
+    this.cache();
+    if(this.mode==="online") await this.db.collection(col).doc(id).delete();
+  },
+  async saveSettings(s){
+    this.settings={...this.settings,...s}; this.cache();
+    if(this.mode==="online") await this.db.collection("settings").doc("main").set(this.settings);
   }
 };
+function seedCustomers(){ SEED_CUSTOMERS.forEach(c=>Store.put("customers",{id:uid("c"),position:"",address:"",phone:"",email:"",tin:"",cc:"",...c,created:new Date().toISOString()})); }
 
+/* ---------------- lock ---------------- */
+let unlocked = sessionStorage.getItem("pemrq_unlocked")==="1";
+function applyLock(){
+  $("lockState").textContent = unlocked ? "🔓 Editing unlocked" : "🔒 View only — unlock to create or edit quotations";
+  $("lockBtn").textContent = unlocked ? "Lock" : "Unlock editing";
+  document.querySelectorAll("#editorCard input,#editorCard select,#editorCard textarea,#setCard input,#setCard select,#setCard textarea").forEach(el=>el.disabled=!unlocked);
+  ["edSave","edDel","edDup","addCust","saveSet","newCustQuick"].forEach(id=>$(id).disabled=!unlocked);
+  document.querySelectorAll("[data-add],.rowDel").forEach(b=>b.disabled=!unlocked);
+  $("editorCard").classList.toggle("view-only",!unlocked);
+}
+$("lockBtn").onclick=()=>{ if(unlocked){ unlocked=false; sessionStorage.removeItem("pemrq_unlocked"); applyLock(); } else { $("pinInp").value=""; $("pinModal").classList.add("show"); setTimeout(()=>$("pinInp").focus(),50); } };
+$("pinOk").onclick=()=>{ if($("pinInp").value===EDIT_PIN){ unlocked=true; sessionStorage.setItem("pemrq_unlocked","1"); $("pinModal").classList.remove("show"); applyLock(); toast("Editing unlocked"); } else toast("Wrong PIN"); };
+$("pinInp").addEventListener("keydown",e=>{ if(e.key==="Enter") $("pinOk").click(); });
+document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>$(b.dataset.close).classList.remove("show"));
 
-/* =====================================================================
-   PAST BILLINGS (from signed external-repair billing statements)
-   Imported once via the "Import past billings" button. Each has a
-   unique ref so it is never imported twice.
-   ===================================================================== */
-const PAST_BILLINGS = [
-  { ref:"BILL-REMICON-DAEWOO", date:"2026-07-28", client:"Clean O2 Remicon Corp.", contact:"",
-    unit:"Daewoo Mega 400-V Wheel Loader (S/N 3077)", plate:"",
-    scope:"Repair and full reconditioning: underchassis (hydraulic & steering), brake system, electrical, engine repair",
-    parts:[
-      ["Hydraulic Filter","1","pc",2000,"P.O. #67848 (12/22/2025)"],
-      ["Transmission Filter (2 pcs)","1","lot",1040,"P.O. #67848 (12/22/2025)"],
-      ["Steering Pump Assembly","1","pc",178500,"P.O. #68206 (01/21/2026)"],
-      ["Main Pump","1","pc",100000,"P.O. #68206 (01/21/2026)"],
-      ["Ring Guide (4 pcs)","1","set",14092.38,"P.O. #68550 (02/09/2026)"],
-      ["U-Ring (4 pcs)","1","set",32552.49,"P.O. #68550 (02/09/2026)"],
-      ["U-Ring (4 pcs)","1","set",19222.74,"P.O. #68550 (02/09/2026)"],
-      ["Ring Support (4 pcs)","1","set",16053.68,"P.O. #68550 (02/09/2026)"],
-      ["Ring Snap (4 pcs)","1","set",4800.45,"P.O. #68550 (02/09/2026)"],
-      ["Ring Support (4 pcs)","1","set",30493.92,"P.O. #68550 (02/09/2026)"],
-      ["Delivery Freight","1","lot",1000,"P.O. #68550 (02/09/2026)"],
-      ["Starter Assembly","1","pc",16500,"P.O. #69676 (04/14/2026)"],
-      ["Injection Pump Calibration and Recondition","1","lot",22400,"P.O. #69818 (04/23/2026)"],
-      ["Warehouse stocks","1","lot",49926,"Internal stock requisition (no P.O.)"]
-    ],
-    labor:36050, remarks:"Labor: 5 personnel (direct labor, lump sum). Billing date approximate (statement prepared late Jul 2026)." },
-  { ref:"BILL-NCZ5029", date:"2026-08-28", client:"Mr. Benjamin Eusebio", contact:"CC: Ms. Nenita Avendaño (Accounting Head)",
-    unit:"Lexus", plate:"NCZ-5029",
-    scope:"Repair and repaint of damaged parts (primer, base coat, top coat, buffing/wax, prep sanding materials)",
-    partsLump:2293.50, labor:3800, remarks:"Billing dated Aug 28, 2026; checked Sep 4, received Sep 7, 2026." },
-  { ref:"BILL-AWA2547", date:"2026-09-15", client:"Feedmix Specialist, Inc.", contact:"CC: Mr. Orly Bernardo",
-    unit:"Toyota Hilux", plate:"AWA 2547",
-    scope:"Engine PMS (replace oil & fuel filter @ 270,436 km); cleaning of fuel system; check/repair brake system; replace defective secondary brake master assy; bleed brake fluid",
-    partsLump:4087, labor:5700, remarks:"" },
-  { ref:"BILL-NID4894", date:"2026-09-18", client:"Feedmix Specialist, Inc.", contact:"CC: Mr. Orly Bernardo",
-    unit:"UD Tractor Head", plate:"NID 4894",
-    scope:"Scan unit; troubleshoot/repair electrical system problem; check/clean electrical system; replace 5 pcs busted auto fuse",
-    partsLump:3197.20, labor:6100, remarks:"" },
-  { ref:"BILL-MANITOU", date:"2026-09-22", client:"Mr. Benjamin Eusebio", contact:"CC: Ms. Nenita Avendaño (Accounting Head)",
-    unit:"Manitou Telehandler", plate:"",
-    scope:"Reconditioning of unit; body repaint; engine PMS; underchassis PMS",
-    partsLump:68886.22, labor:45650, remarks:"" },
-  { ref:"BILL-NHA4789", date:"2026-09-25", client:"Feedmix Specialist, Inc.", contact:"CC: Mr. Aaron Samson",
-    unit:"Tractor Head", plate:"NHA 4789",
-    scope:"Pneumatic system trouble (unit towed in); compressor overhaul; air hose/fittings replacement; alternator repair",
-    partsLump:6877, labor:25440, remarks:"" },
-  { ref:"BILL-NLC2798", date:"2026-09-25", client:"Mr. Zoe Calingasa", contact:"CC: Ms. Nenita Avendaño (Accounting Head)",
-    unit:"Howo Dump Truck", plate:"NLC 2798",
-    scope:"Door repair/alignment; removal of siding extension; side mirror replacement; tailgate stopper repair",
-    parts:[["Oxygen / Acetylene","1","lot",1000,""]], labor:5600, remarks:"" },
-  { ref:"BILL-CAT1049", date:"2026-09-30", client:"Mr. Zoe Calingasa", contact:"CC: Ms. Nenita Avendaño (Accounting Head)",
-    unit:"Mitsubishi Montero", plate:"CAT 1049",
-    scope:"Repair and repaint of damaged front bumper; pull-out and replacement of oil cooler assembly",
-    parts:[["Oil Cooler Assembly","1","pc",7500,""]], labor:5510, remarks:"" }
-];
+/* ---------------- tabs ---------------- */
+function showTab(t){
+  document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("active",b.dataset.tab===t));
+  ["dash","list","edit","cust","set"].forEach(x=>$("tab-"+x).classList.toggle("hidden",x!==t));
+}
+$("tabs").onclick=e=>{ const b=e.target.closest("button"); if(!b) return;
+  if(b.dataset.tab==="edit"){ newQuote(); } showTab(b.dataset.tab); };
 
-async function importPastBillings(){
+/* ---------------- quote calc ---------------- */
+function effStatus(q){
+  if(q.status==="Sent" && q.date && todayStr() > addDays(q.date,q.validity||0)) return "Expired";
+  return q.status||"Draft";
+}
+function calc(q){
+  const sum = arr => (arr||[]).reduce((a,r)=>a+r2(n2(r.qty)*n2(r.price)),0);
+  const parts=sum(q.parts), labor=sum(q.labor), other=sum(q.other);
+  const gross=parts+labor+other;
+  const disc = q.discType==="pct" ? r2(gross*n2(q.discount)/100) : r2(q.discount);
+  const net = r2(gross-disc);
+  const rate = n2(Store.settings.vatRate)/100;
+  let vat=0, vatable=net, total=net;
+  if(q.vatMode==="exclusive"){ vat=r2(net*rate); total=r2(net+vat); }
+  else if(q.vatMode==="inclusive"){ vatable=r2(net/(1+rate)); vat=r2(net-vatable); total=net; }
+  else { vatable=net; vat=0; total=net; }
+  return {parts:r2(parts),labor:r2(labor),other:r2(other),gross:r2(gross),disc,net,vatable,vat,total};
+}
+function nextNo(dateStr){
+  const d = dateStr ? new Date(dateStr+"T00:00:00") : new Date();
+  const ym = String(d.getFullYear()).slice(2)+String(d.getMonth()+1).padStart(2,"0");
+  const pre = (Store.settings.prefix||"Q")+"-"+ym+"-";
+  let max=0; Store.quotes.forEach(q=>{ if((q.no||"").startsWith(pre)){ const n=parseInt(q.no.slice(pre.length)); if(n>max) max=n; } });
+  return pre+String(max+1).padStart(3,"0");
+}
+const custName = id => (Store.customers.find(c=>c.id===id)||{}).name || "—";
+
+/* ---------------- editor ---------------- */
+let cur = null;
+const SECTIONS = {parts:{t:"t_parts",dl:"dlParts",unitDef:"pc"},labor:{t:"t_labor",dl:"dlLabor",unitDef:"lot"},other:{t:"t_other",dl:"dlOther",unitDef:"lot"}};
+function blankQuote(){
+  const s=Store.settings, d=todayStr();
+  return {id:null,no:nextNo(d),date:d,validity:s.validity,status:"Draft",customerId:"",attn:"",cc:"",unit:"",plate:"",odo:"",ref:"",
+    findings:"",scope:"",parts:[{desc:"",qty:1,unit:"pc",price:""}],labor:[{desc:"",qty:1,unit:"lot",price:""}],other:[],
+    discType:"amt",discount:0,vatMode:s.vatMode,terms:s.terms,notes:""};
+}
+function newQuote(){ cur=blankQuote(); loadEditor(); }
+function openQuote(id){ const q=Store.quotes.find(x=>x.id===id); if(!q) return; cur=JSON.parse(JSON.stringify(q)); loadEditor(); showTab("edit"); }
+function fillCustSelect(sel,val,allLabel){
+  const opts = Store.customers.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("");
+  sel.innerHTML = `<option value="">${allLabel||"— Select customer —"}</option>`+opts; sel.value=val||"";
+}
+function loadEditor(){
+  const q=cur;
+  $("edTitle").textContent = q.id ? "Quotation "+q.no : "New Quotation";
+  $("q_no").value=q.no; $("q_date").value=q.date; $("q_valid").value=q.validity;
+  $("q_status").innerHTML=STATUSES.map(s=>`<option value="${s}">${STATUS_LABEL[s]}</option>`).join(""); $("q_status").value=q.status;
+  fillCustSelect($("q_cust"),q.customerId);
+  $("q_attn").value=q.attn; $("q_cc").value=q.cc; $("q_unit").value=q.unit; $("q_plate").value=q.plate; $("q_odo").value=q.odo; $("q_ref").value=q.ref;
+  $("q_find").value=q.findings; $("q_scope").value=q.scope;
+  $("q_disc_t").value=q.discType; $("q_disc").value=q.discount||""; $("q_vat").value=q.vatMode; $("q_terms").value=q.terms; $("q_notes").value=q.notes||"";
+  Object.keys(SECTIONS).forEach(renderItems);
+  buildDatalists(); renderTotals();
+  $("edDel").classList.toggle("hidden",!q.id); $("edDup").classList.toggle("hidden",!q.id);
+  $("edMeta").textContent = q.id ? `Created ${q.created?new Date(q.created).toLocaleString():""} · Last saved ${q.updated?new Date(q.updated).toLocaleString():""}` : "Not saved yet";
+  applyLock();
+}
+function renderItems(sec){
+  const S=SECTIONS[sec], rows=cur[sec];
+  let h=`<tr><th style="width:36px">#</th><th>Description</th><th style="width:80px">Qty</th><th style="width:80px">Unit</th><th style="width:120px">Unit price</th><th style="width:120px" class="num">Amount</th><th style="width:36px"></th></tr>`;
+  rows.forEach((r,i)=>{
+    h+=`<tr><td class="muted">${i+1}</td>
+      <td><input list="${S.dl}" data-s="${sec}" data-i="${i}" data-f="desc" value="${esc(r.desc)}"></td>
+      <td><input type="number" step="0.01" min="0" data-s="${sec}" data-i="${i}" data-f="qty" value="${esc(r.qty)}"></td>
+      <td><input data-s="${sec}" data-i="${i}" data-f="unit" value="${esc(r.unit)}"></td>
+      <td><input type="number" step="0.01" min="0" data-s="${sec}" data-i="${i}" data-f="price" value="${esc(r.price)}"></td>
+      <td class="amt" id="amt_${sec}_${i}">${num(n2(r.qty)*n2(r.price))}</td>
+      <td><button class="btn danger small rowDel" data-s="${sec}" data-i="${i}" title="Remove">✕</button></td></tr>`;
+  });
+  if(!rows.length) h+=`<tr><td colspan="7" class="muted" style="padding:8px">No items.</td></tr>`;
+  $(S.t).innerHTML=h;
+}
+document.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>{ const s=b.dataset.add; cur[s].push({desc:"",qty:1,unit:SECTIONS[s].unitDef,price:""}); renderItems(s); applyLock(); renderTotals(); });
+document.addEventListener("input",e=>{
+  const el=e.target; if(!el.dataset.s || !cur) return;
+  const s=el.dataset.s,i=+el.dataset.i,f=el.dataset.f; cur[s][i][f]=el.value;
+  if(f==="desc"){ // autofill price/unit from past quotes
+    const hit = priceBook[s] && priceBook[s][el.value.trim().toLowerCase()];
+    if(hit && !n2(cur[s][i].price)){ cur[s][i].price=hit.price; cur[s][i].unit=hit.unit||cur[s][i].unit;
+      const tr=el.closest("tr"); tr.querySelector('[data-f="price"]').value=hit.price; tr.querySelector('[data-f="unit"]').value=cur[s][i].unit; }
+  }
+  const a=$(`amt_${s}_${i}`); if(a) a.textContent=num(n2(cur[s][i].qty)*n2(cur[s][i].price));
+  renderTotals();
+});
+document.addEventListener("click",e=>{ const b=e.target.closest(".rowDel"); if(!b||b.disabled) return; cur[b.dataset.s].splice(+b.dataset.i,1); renderItems(b.dataset.s); applyLock(); renderTotals(); });
+let priceBook={};
+function buildDatalists(){
+  priceBook={parts:{},labor:{},other:{}};
+  Store.quotes.slice().sort((a,b)=>(a.updated||"").localeCompare(b.updated||"")).forEach(q=>Object.keys(priceBook).forEach(s=>(q[s]||[]).forEach(r=>{
+    const k=(r.desc||"").trim(); if(k && n2(r.price)) priceBook[s][k.toLowerCase()]={desc:k,price:r.price,unit:r.unit}; })));
+  Object.keys(SECTIONS).forEach(s=>$(SECTIONS[s].dl).innerHTML=Object.values(priceBook[s]).map(v=>`<option value="${esc(v.desc)}">${esc(peso(v.price))} / ${esc(v.unit||"")}</option>`).join(""));
+}
+function readHeader(){
+  Object.assign(cur,{no:$("q_no").value.trim(),date:$("q_date").value,validity:n2($("q_valid").value),status:$("q_status").value,customerId:$("q_cust").value,
+    attn:$("q_attn").value,cc:$("q_cc").value,unit:$("q_unit").value,plate:$("q_plate").value,odo:$("q_odo").value,ref:$("q_ref").value,
+    findings:$("q_find").value,scope:$("q_scope").value,discType:$("q_disc_t").value,discount:n2($("q_disc").value),vatMode:$("q_vat").value,terms:$("q_terms").value,notes:$("q_notes").value});
+}
+function renderTotals(){
+  if(!cur) return; readHeader(); const c=calc(cur), rate=Store.settings.vatRate;
+  let h=`<div><span>Parts &amp; materials</span><b>${peso(c.parts)}</b></div>
+    <div><span>Labor</span><b>${peso(c.labor)}</b></div>
+    <div><span>Other charges</span><b>${peso(c.other)}</b></div>
+    <div><span>Gross amount</span><b>${peso(c.gross)}</b></div>`;
+  if(c.disc) h+=`<div><span>Less: discount${cur.discType==="pct"?" ("+n2(cur.discount)+"%)":""}</span><b>(${peso(c.disc)})</b></div>`;
+  if(cur.vatMode==="exclusive") h+=`<div><span>Net of VAT</span><b>${peso(c.net)}</b></div><div><span>Add: VAT ${rate}%</span><b>${peso(c.vat)}</b></div>`;
+  if(cur.vatMode==="inclusive") h+=`<div><span>VATable sales</span><b>${peso(c.vatable)}</b></div><div><span>VAT ${rate}% (included)</span><b>${peso(c.vat)}</b></div>`;
+  h+=`<div class="grand"><span>TOTAL AMOUNT</span><span>${peso(c.total)}</span></div><div class="muted" style="border:none;font-size:11px;font-style:italic">${esc(amountInWords(c.total))}</div>`;
+  $("totalsBox").innerHTML=h;
+}
+["q_disc_t","q_disc","q_vat","q_date","q_valid"].forEach(id=>{ $(id).addEventListener("change",renderTotals); $(id).addEventListener("input",renderTotals); });
+$("q_cust").addEventListener("change",()=>{ const c=Store.customers.find(x=>x.id===$("q_cust").value); if(c){ if(!$("q_attn").value) $("q_attn").value=c.contact||""; if(!$("q_cc").value) $("q_cc").value=c.cc||""; } });
+
+$("edSave").onclick=async()=>{
   if(!unlocked) return toast("Unlock editing first");
-  const have = new Set(data.map(r=>r.importRef).filter(Boolean));
-  const todo = PAST_BILLINGS.filter(b=>!have.has(b.ref)).sort((a,b)=>a.date.localeCompare(b.date));
-  if(!todo.length) return toast("All past billings are already in the dashboard");
-  const sum = todo.reduce((a,b)=>a+(b.parts?b.parts.reduce((x,p)=>x+p[3],0):b.partsLump)+b.labor,0);
-  if(!confirm(`Import ${todo.length} past billing(s) totaling ${peso(sum)}?\nThey will be saved as status "Billed".`)) return;
-  const y = new Date().getFullYear(), pre = `EXT-${y}-`;
-  let n = data.filter(r=>(r.joNo||"").startsWith(pre)).map(r=>parseInt(r.joNo.slice(pre.length))||0).reduce((a,b)=>Math.max(a,b),0);
-  for(const b of todo){
-    const partsList = (b.parts||[]).map(([desc,qty,uom,cost,source])=>({desc,partNo:"",qty:+qty,uom,cost,source,amount:+qty*cost}));
-    const partsAmt = partsList.length ? partsList.reduce((a,p)=>a+p.amount,0) : b.partsLump;
-    await store.upsert({
-      joNo: pre + String(++n).padStart(4,"0"), importRef:b.ref,
-      dateIn:b.date, dateDone:b.date, dateOut:b.date, client:b.client, contact:b.contact,
-      unit:b.unit, plate:b.plate, scope:b.scope, mechanic:"", status:"Billed", soa:"", datePaid:"",
-      partsList, personnel:[], parts:Math.round(partsAmt*100)/100, labor:b.labor,
-      remarks:("Imported from billing record (billing date "+b.date+"). "+b.remarks).trim(),
-      createdAt:new Date().toISOString()
-    });
-  }
-  toast(`Imported ${todo.length} past billing(s)`);
-}
-
-/* =====================================================================
-   PROOF OF PAYMENT ATTACHMENTS
-   Files are saved in their own Firestore collection ("paymentProofs"),
-   one document per file, so the main JO list stays small and fast.
-   Images are auto-compressed; PDFs up to 700 KB. (Free plan friendly:
-   no Firebase Storage / Blaze plan needed.)
-   ===================================================================== */
-const PROOF_COL = "paymentProofs";
-const MAX_FILE = 700*1024;                 // stays under Firestore's 1 MB per document
-let curProofs = [], pendingProofs = [], removedProofs = [];
-
-const proofStore = {
-  local(){ try{ return JSON.parse(localStorage.getItem(PROOF_COL)||"{}"); }catch(e){ return {}; } },
-  async add(rec){
-    if(db){ const ref = await db.collection(PROOF_COL).add(rec); return ref.id; }
-    const all = this.local(), id = "P"+Date.now()+Math.random().toString(36).slice(2,6);
-    all[id] = rec;
-    try{ localStorage.setItem(PROOF_COL, JSON.stringify(all)); }
-    catch(e){ throw new Error("browser storage is full. Connect Firebase to store attachments."); }
-    return id;
-  },
-  async get(id){
-    if(db){ const d = await db.collection(PROOF_COL).doc(id).get(); return d.exists ? d.data() : null; }
-    return this.local()[id] || null;
-  },
-  async remove(id){
-    if(db) return db.collection(PROOF_COL).doc(id).delete();
-    const all = this.local(); delete all[id];
-    try{ localStorage.setItem(PROOF_COL, JSON.stringify(all)); }catch(e){}
-  }
+  readHeader();
+  if(!cur.customerId) return toast("Please select a customer");
+  if(!cur.no) return toast("Quotation number is required");
+  if(Store.quotes.some(q=>q.no===cur.no && q.id!==cur.id)) return toast("Quotation number already exists");
+  ["parts","labor","other"].forEach(s=>cur[s]=cur[s].filter(r=>(r.desc||"").trim()||n2(r.price)));
+  const now=new Date().toISOString();
+  if(!cur.id){ cur.id=uid("q"); cur.created=now; }
+  if(cur.status!=="Draft" && !cur.statusDates) cur.statusDates={};
+  cur.statusDates = cur.statusDates||{}; if(!cur.statusDates[cur.status]) cur.statusDates[cur.status]=now;
+  cur.updated=now; cur.totals=calc(cur); cur.customerName=custName(cur.customerId);
+  try{ await Store.put("quotations",JSON.parse(JSON.stringify(cur))); toast("Saved "+cur.no); loadEditor(); refreshAll(); }
+  catch(e){ console.error(e); toast("Save failed — check connection"); }
 };
+$("edDel").onclick=async()=>{ if(!cur.id||!unlocked) return; if(!confirm(`Delete quotation ${cur.no}? This cannot be undone.`)) return;
+  await Store.del("quotations",cur.id); toast("Deleted"); refreshAll(); showTab("list"); };
+$("edDup").onclick=()=>{ if(!cur.id) return; const c=JSON.parse(JSON.stringify(cur)); Object.assign(c,{id:null,date:todayStr(),status:"Draft",statusDates:{},created:null,updated:null}); c.no=nextNo(c.date); cur=c; loadEditor(); toast("Duplicated — edit and save"); };
+$("edPrint").onclick=()=>{ readHeader(); printQuote(cur); };
+$("newCustQuick").onclick=()=>openCust(null,true);
 
-const fileToDataUrl = f => new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(r.result); r.onerror=rej; r.readAsDataURL(f); });
-const dataUrlBytes = u => Math.round((u.length - u.indexOf(",") - 1) * 3/4);
-const kb = n => n>=1048576 ? (n/1048576).toFixed(1)+" MB" : Math.max(1,Math.round(n/1024))+" KB";
-
-/* Shrink photos (receipts, deposit slips, screenshots) to a readable size */
-async function compressImage(file){
-  const src = await fileToDataUrl(file);
-  const img = await new Promise((res,rej)=>{ const i=new Image(); i.onload=()=>res(i); i.onerror=rej; i.src=src; });
-  for(const [maxSide,q] of [[1800,.75],[1400,.65],[1100,.55],[900,.5]]){
-    const sc = Math.min(1, maxSide/Math.max(img.width,img.height));
-    const c = document.createElement("canvas");
-    c.width = Math.round(img.width*sc); c.height = Math.round(img.height*sc);
-    const g = c.getContext("2d"); g.fillStyle="#fff"; g.fillRect(0,0,c.width,c.height); g.drawImage(img,0,0,c.width,c.height);
-    const out = c.toDataURL("image/jpeg", q);
-    if(dataUrlBytes(out) <= MAX_FILE) return out;
-  }
-  throw new Error("image is too large even after compression");
-}
-
-async function onProofFiles(files){
-  for(const f of files){
-    try{
-      let dataUrl, type;
-      if(f.type.startsWith("image/")){ dataUrl = await compressImage(f); type = "image/jpeg"; }
-      else if(f.type==="application/pdf"){
-        if(f.size > MAX_FILE){ toast(`${f.name}: PDF is over 700 KB. Use a Drive link instead.`); continue; }
-        dataUrl = await fileToDataUrl(f); type = "application/pdf";
-      } else { toast(`${f.name}: only images or PDF`); continue; }
-      const name = type==="image/jpeg" ? f.name.replace(/\.[^.]+$/,"")+".jpg" : f.name;
-      pendingProofs.push({name, type, size:dataUrlBytes(dataUrl), dataUrl});
-    }catch(e){ toast(`${f.name}: ${e.message}`); }
-  }
-  $("#proofInput").value = ""; renderProofs();
-}
-
-function renderProofs(){
-  const items = [
-    ...curProofs.filter(m=>!removedProofs.includes(m.id)).map((m,i)=>({...m, key:"c"+i, saved:true})),
-    ...pendingProofs.map((p,i)=>({...p, key:"p"+i, saved:false}))
-  ];
-  $("#proofList").innerHTML = items.length ? items.map(it=>`<li>
-      <span class="pf-ic">${it.type==="application/pdf"?"PDF":"IMG"}</span>
-      <a href="#" class="pf-view" data-k="${it.key}">${esc(it.name)}</a>
-      <small>${kb(it.size)}${it.saved?"":" · not yet saved"}</small>
-      ${unlocked?`<button type="button" class="btn-ghost rm pf-rm" data-k="${it.key}" title="Remove">✕</button>`:""}
-    </li>`).join("") : `<li class="pf-none">No proof of payment attached yet.</li>`;
-  document.querySelectorAll(".pf-view").forEach(a=>a.onclick = e=>{ e.preventDefault(); viewProof(a.dataset.k); });
-  document.querySelectorAll(".pf-rm").forEach(b=>b.onclick = ()=>{
-    const k = b.dataset.k;
-    if(k[0]==="p") pendingProofs.splice(+k.slice(1),1);
-    else { const m = curProofs[+k.slice(1)]; if(confirm(`Remove ${m.name}? It will be deleted when you save.`)) removedProofs.push(m.id); }
-    renderProofs();
-  });
-}
-
-async function viewProof(k){
-  const win = window.open("", "_blank");          // open first so pop-up blockers allow it
-  try{
-    let p = k[0]==="p" ? pendingProofs[+k.slice(1)] : await proofStore.get(curProofs[+k.slice(1)].id);
-    if(!p){ win && win.close(); return toast("File not found"); }
-    const blob = await (await fetch(p.dataUrl)).blob();
-    const url = URL.createObjectURL(blob);
-    if(win) win.location = url; else location.href = url;
-  }catch(e){ win && win.close(); toast("Cannot open file: "+e.message); }
-}
-
-/* ---------- JO number: EXT-YYYY-0001 ---------- */
-function nextJoNo(){
-  const y = new Date().getFullYear(), pre = `EXT-${y}-`;
-  const max = data.filter(r=>(r.joNo||"").startsWith(pre))
-                  .map(r=>parseInt(r.joNo.slice(pre.length))||0)
-                  .reduce((a,b)=>Math.max(a,b),0);
-  return pre + String(max+1).padStart(4,"0");
-}
-
-/* Days in shop: from date in until released (or today if still inside) */
-function daysIn(r){
-  if(!r.dateIn) return "";
-  const end = r.dateOut ? new Date(r.dateOut) : new Date();
-  return Math.max(0, Math.round((end - new Date(r.dateIn))/86400000));
-}
-
-/* =====================================================================
-   LINE ITEMS: Parts utilized + Assigned personnel
-   Each JO stores two arrays: partsList[] and personnel[]
-   ===================================================================== */
-const LINES = {
-  parts: {
-    body:"#partsBody", tot:"#partsTot", key:"partsList", field:"parts", hint:"#partsHint",
-    qty:"qty", rate:"cost", main:"desc", list:"partList",
-    cols:[
-      {f:"desc",   ph:"e.g. Brake pad set", list:"partList"},
-      {f:"partNo", ph:"Part no."},
-      {f:"qty",    type:"number", def:1, w:65},
-      {f:"uom",    def:"pc", w:60},
-      {f:"cost",   type:"number", def:0, w:100},
-      {f:"source", ph:"Stock / PR-0012", w:120}
-    ]
-  },
-  pers: {
-    body:"#persBody", tot:"#persTot", key:"personnel", field:"labor", hint:"#laborHint",
-    qty:"hours", rate:"rate", main:"name", list:"staffList",
-    cols:[
-      {f:"name",     ph:"Full name", list:"staffList"},
-      {f:"position", ph:"Mechanic / Welder / Electrician"},
-      {f:"task",     ph:"e.g. Replace clutch"},
-      {f:"date",     type:"date", w:140},
-      {f:"hours",    type:"number", def:0, w:70},
-      {f:"rate",     type:"number", def:0, w:90}
-    ]
-  }
-};
-
-function addLine(kind, item={}){
-  const L = LINES[kind], tr = document.createElement("tr");
-  tr.innerHTML = L.cols.map(c=>`<td><input data-f="${c.f}" type="${c.type||"text"}"
-      ${c.type==="number"?'step="any" min="0"':""} ${c.list?`list="${c.list}"`:""}
-      placeholder="${c.ph||""}" ${c.w?`style="min-width:${c.w}px"`:""}
-      value="${esc(item[c.f] ?? c.def ?? "")}"></td>`).join("")
-    + `<td class="num amt">₱0.00</td><td><button type="button" class="btn-ghost rm" title="Remove line">✕</button></td>`;
-  tr.querySelector(".rm").onclick = ()=>{ tr.remove(); recalc(); };
-  tr.querySelectorAll("input").forEach(i=>i.oninput = recalc);
-  // Pick a part/person used before → auto-fill the rest from the last record
-  tr.querySelector(`[data-f="${L.main}"]`).onchange = e=>{
-    if(kind==="pers"){
-      const rr = rosterFind(e.target.value);
-      if(rr){ tr.querySelector('[data-f="name"]').value = rr.name; tr.querySelector('[data-f="position"]').value = rr.position; }
-    }
-    const prev = lastUsed(kind, e.target.value);
-    if(!prev){ recalc(); return; }
-    L.cols.forEach(c=>{
-      const inp = tr.querySelector(`[data-f="${c.f}"]`);
-      if(["partNo","uom","cost","position","rate"].includes(c.f) && prev[c.f]!=null && !(c.f==="position" && rosterFind(e.target.value))) inp.value = prev[c.f];
-    });
-    recalc();
-  };
-  // Enter on any field of the last line → add a new blank line
-  tr.querySelectorAll("input").forEach(i=>i.onkeydown = e=>{
-    if(e.key!=="Enter") return;
-    e.preventDefault();
-    if(tr===$(L.body).lastElementChild) addLine(kind);
-    else tr.nextElementSibling.querySelector("input").focus();
-  });
-  // Paste many rows copied from Excel / Google Sheets into the first column
-  tr.querySelector("input").onpaste = e=>{
-    const text = (e.clipboardData||window.clipboardData).getData("text");
-    if(!/[\t\n]/.test(text.trim())) return;          // single value → normal paste
-    e.preventDefault();
-    const rows = text.replace(/\r/g,"").split("\n").filter(l=>l.trim());
-    rows.forEach((line,idx)=>{
-      const cells = line.split("\t"), obj = {};
-      L.cols.forEach((c,ci)=>{ if(cells[ci]!==undefined && cells[ci]!=="") obj[c.f] = cells[ci].replace(/[₱,]/g, c.type==="number"?"":"$&").trim(); });
-      if(idx===0){ L.cols.forEach(c=>{ if(obj[c.f]!==undefined) tr.querySelector(`[data-f="${c.f}"]`).value = obj[c.f]; }); }
-      else addLine(kind, obj);
-    });
-    recalc(); toast(`${rows.length} line(s) pasted`);
-  };
-  $(L.body).appendChild(tr);
-  recalc();
-  if(!item[L.main]) tr.querySelector("input").focus();
-}
-
-
-/* =====================================================================
-   MOTORPOOL PERSONNEL ROSTER (for quick manpower selection)
-   Edit this list when staff join or leave. [section, name, position]
-   ===================================================================== */
-const ROSTER = [
-  ["Underchassis","Joenito Jacob","Chief Mechanic - Underchassis"],
-  ["Underchassis","Jae Vonne Erodias","Senior Mechanic"],
-  ["Underchassis","Roberto Cruz Jr.","Senior Mechanic"],
-  ["Underchassis","Rommil Balijado","Mechanic"],
-  ["Underchassis","Robert Benitez","Mechanic"],
-  ["Underchassis","Ric Lawrence Alday","Helper Mechanic"],
-  ["Overhauling","Aljohn Valderama","Chief Mechanic - Overhauling"],
-  ["Overhauling","Daniel Vizconde","Senior Mechanic"],
-  ["Overhauling","Ian Bautista","Mechanic"],
-  ["Overhauling","Bryan Sarmiento","Helper Mechanic"],
-  ["Overhauling","Ferdinand Atayde","Helper Mechanic"],
-  ["Overhauling","Lowe Remegio","Helper Mechanic"],
-  ["Electrical","Ruffy Maninding","Chief Auto-Electrician"],
-  ["Electrical","John Francis Celosa","Auto-Electrician"],
-  ["Electrical","Aldrin Butuhan","Auto-Electrician / Plumber"],
-  ["Electrical","Jerome Jose","Auto-Electrician / Industrial Electrician"],
-  ["Welding","Rex Naelgaz","Chief Welder"],
-  ["Welding","Jeboy Erbite","Senior Welder"],
-  ["Welding","Marlon Santos","Senior Welder"],
-  ["Welding","Arturo Jacinto","Welder"],
-  ["Machine Shop","Geram Rivera","Machinist / Welder"],
-  ["Machine Shop","Samuel Mendoza","Machinist Helper"],
-  ["Painting","Lord Bryan Solitario","Chief Painter"],
-  ["Painting","Gerrymy Tantengco","Senior Painter"],
-  ["Painting","Edver Montaya","Senior Painter"],
-  ["Painting","Gary Caparas","Helper Painter"],
-  ["Painting","Ranil Bilbao","Helper Painter"],
-  ["Painting","Emanuel Lopez","Helper Painter"],
-  ["Painting","Rey De Jose","Painter / Tinsmith"],
-  ["Aircon","Luisito Dela Cruz","Aircon Technician"],
-  ["Tire","Michael Manalang","Head Tireman"],
-  ["Tire","Mark Butuhan","Tireman / Greaseman"],
-  ["Tire","Jhoel Vicente","Tireman"],
-  ["Logistics","Albert John Dayao","Logistic Senior Mechanic"],
-  ["Logistics","Dominador Esquivel","Logistic Electrician"],
-  ["Logistics","Lorenzo Espiritu","Logistic Tireman"],
-  ["Logistics","Christian Dela Cruz","Logistic Tireman"],
-  ["Logistics","Rodel Veralde","Logistic Mechanic"],
-  ["Plant Maintenance","Gian Simon Oasan","Maintenance Engineer"],
-  ["Plant Maintenance","John Christopher Saliendra","Plant Technician"],
-  ["Motorpool Office","Kristyle Grace Cantuba","Maintenance Junior Supervisor"],
-  ["Motorpool Office","Klaire Dhane Plamenco","Maintenance Specialist / Fleet Tracker"],
-  ["Associates","Rose Ann Dulay","Motorpool Associate"],
-  ["Associates","Richard Isaac Teodoro","BBC Maintenance Associate"],
-  ["Equipment Rental","Merlyn Docabo","Equipment Rental Supervisor"],
-  ["Equipment Rental","Isabel Victoria Cruz","Level 2 Rental Associate"],
-  ["Management","Engr. Michael Rodulfo","PEMR Head"],
-  ["Management","Jose Jonel Climaco","PEMR Manager"]
-].map(([section,name,position])=>({section,name,position}));
-const rosterFind = n => ROSTER.find(r=>r.name.toLowerCase()===(n||"").trim().toLowerCase());
-
-/* Roster picker: tick several names, add them as manpower lines at once */
-function openRoster(){
-  if(!unlocked) return toast("Unlock editing first");
-  const already = new Set(readLines("pers").map(p=>p.name.toLowerCase()));
-  const groups = [...new Set(ROSTER.map(r=>r.section))];
-  $("#rosterList").innerHTML = groups.map(g=>`<fieldset class="rg"><legend>${esc(g)}
-      <button type="button" class="btn-ghost rg-all" data-g="${esc(g)}">All</button></legend>
-      ${ROSTER.filter(r=>r.section===g).map(r=>`<label class="rp" data-s="${esc((r.name+" "+r.position+" "+g).toLowerCase())}">
-        <input type="checkbox" value="${esc(r.name)}" ${already.has(r.name.toLowerCase())?"disabled checked":""}>
-        <span><b>${esc(r.name)}</b><small>${esc(r.position)}</small></span></label>`).join("")}</fieldset>`).join("");
-  document.querySelectorAll(".rg-all").forEach(b=>b.onclick=()=>{
-    const boxes=[...b.closest("fieldset").querySelectorAll("input:not(:disabled)")];
-    const on = boxes.some(x=>!x.checked); boxes.forEach(x=>x.checked=on); countRoster();
-  });
-  $("#rosterList").onchange = countRoster;
-  $("#rosterQ").value=""; filterRoster(); countRoster();
-  $("#rosterDlg").showModal(); $("#rosterQ").focus();
-}
-function filterRoster(){
-  const q=$("#rosterQ").value.trim().toLowerCase();
-  document.querySelectorAll(".rp").forEach(l=>l.style.display=!q||l.dataset.s.includes(q)?"":"none");
-  document.querySelectorAll(".rg").forEach(f=>f.style.display=[...f.querySelectorAll(".rp")].some(l=>l.style.display!=="none")?"":"none");
-}
-function countRoster(){
-  const n=document.querySelectorAll("#rosterList input:checked:not(:disabled)").length;
-  $("#rosterAdd").textContent = n ? `Add ${n} selected` : "Add selected";
-}
-function addFromRoster(){
-  const picked=[...document.querySelectorAll("#rosterList input:checked:not(:disabled)")].map(x=>rosterFind(x.value));
-  if(!picked.length) return toast("Tick at least one name");
-  // drop the empty last line if there is one, so picks don't leave a gap
-  const last=$("#persBody").lastElementChild;
-  if(last && !last.querySelector('[data-f="name"]').value.trim()) last.remove();
-  const task=$("#rosterTask").value.trim(), date=$("#rosterDate").value;
-  picked.forEach((r,i)=>{
-    const prev=lastUsed("pers",r.name)||{};
-    addLine("pers",{name:r.name,position:r.position,task:i===0?task:"",date,hours:0,rate:prev.rate??0});
-  });
-  $("#rosterDlg").close(); toast(`${picked.length} personnel added`);
-}
-
-/* Add several blank lines at once */
-function addMany(kind){
-  const n = parseInt(prompt("How many lines to add?","5"));
-  if(n>0) for(let i=0;i<Math.min(n,200);i++) addLine(kind);
-  document.querySelector(`${LINES[kind].body} tr:nth-last-child(${Math.min(n,200)}) input`)?.focus();
-}
-
-function lastUsed(kind, val){
-  const L = LINES[kind], v = (val||"").trim().toLowerCase();
-  if(!v) return null;
-  const all = [...data].sort((a,b)=>(b.updatedAt||"").localeCompare(a.updatedAt||""));
-  for(const r of all) for(const it of (r[L.key]||[])) if((it[L.main]||"").trim().toLowerCase()===v) return it;
-  return null;
-}
-
-function readLines(kind){
-  const L = LINES[kind];
-  return [...document.querySelectorAll(`${L.body} tr`)].map(tr=>{
-    const o = {};
-    tr.querySelectorAll("input").forEach(i=>o[i.dataset.f] = i.type==="number" ? (+i.value||0) : i.value.trim());
-    o.amount = (+o[L.qty]||0) * (+o[L.rate]||0);
-    return o;
-  }).filter(o=>o[L.main]);
-}
-
-/* If a list has lines, its total drives the Parts / Labor field (read-only).
-   If the list is empty, you can still type the amount manually. */
-function recalc(){
-  const f = $("#frm");
-  for(const kind in LINES){
-    const L = LINES[kind]; let sum = 0;
-    document.querySelectorAll(`${L.body} tr`).forEach(tr=>{
-      const q = +tr.querySelector(`[data-f="${L.qty}"]`).value||0;
-      const r = +tr.querySelector(`[data-f="${L.rate}"]`).value||0;
-      tr.querySelector(".amt").textContent = peso(q*r); sum += q*r;
-    });
-    const cnt = readLines(kind).length;
-    $(L.tot).textContent = peso(sum);
-    $(L.tot).previousElementSibling.textContent = `Total ${kind==="parts"?"parts":"labor"} · ${cnt} line${cnt===1?"":"s"}`;
-    const has = readLines(kind).length>0, inp = f.elements[L.field];
-    if(has){ inp.value = sum.toFixed(2); inp.readOnly = true; $(L.hint).textContent = "· auto from list"; }
-    else   { inp.readOnly = false; $(L.hint).textContent = ""; }
-  }
-}
-$("#addParts").onclick = ()=>addLine("parts");
-$("#addPers").onclick  = ()=>addLine("pers");
-$("#addPartsMany").onclick = ()=>addMany("parts");
-$("#addPersMany").onclick  = ()=>addMany("pers");
-$("#pickRoster").onclick   = openRoster;
-$("#proofInput").onchange  = e=>onProofFiles([...e.target.files]);
-$("#rosterQ").oninput      = filterRoster;
-$("#rosterAdd").onclick    = addFromRoster;
-$("#rosterCancel").onclick = ()=>$("#rosterDlg").close();
-
-/* In the main table, long lists show the first 5 then "+N more" (full list inside the JO) */
-function shortList(items, fmt){
-  if(!items.length) return "";
-  const shown = items.slice(0,5).map(fmt).join(""), more = items.length-5;
-  return `<ul class="cell-list">${shown}${more>0?`<li><i>+${more} more</i></li>`:""}</ul>`;
-}
-
-/* Short text for table cells, search and CSV */
-const partsText = r => (r.partsList||[]).map(p=>`${p.desc} ×${p.qty}${p.uom?" "+p.uom:""}`).join("; ");
-const persText  = r => (r.personnel||[]).map(p=>`${p.name}${p.position?" ("+p.position+")":""}${p.hours?" "+p.hours+"h":""}`).join("; ");
-
-/* ---------- render ---------- */
-function filtered(){
-  const q = $("#q").value.trim().toLowerCase(), c = $("#fClient").value;
-  return data.filter(r=>{
-    if(stageFilter && r.status!==stageFilter) return false;
-    if(c && r.client!==c) return false;
-    if(q && !`${r.joNo} ${r.client} ${r.plate} ${r.unit} ${r.scope} ${r.mechanic} ${r.soa} ${partsText(r)} ${persText(r)}`.toLowerCase().includes(q)) return false;
-    return true;
-  }).sort((a,b)=>(b.joNo||"").localeCompare(a.joNo||""));
-}
-
-function render(){
-  // pipeline
-  $("#pipeline").innerHTML = STAGES.map(s=>{
-    const n = data.filter(r=>r.status===s.k).length;
-    return `<button class="stage ${stageFilter===s.k?"active":""}" data-k="${s.k}">
-      <div class="n">${n}</div><div class="l">${s.k}</div></button>`;
-  }).join("");
-  document.querySelectorAll(".stage").forEach(b=>b.onclick=()=>{
-    stageFilter = stageFilter===b.dataset.k ? "" : b.dataset.k; render();
-  });
-
-  // money strip
-  const tot = r => (+r.parts||0)+(+r.labor||0);
-  const billed = data.filter(r=>r.status==="Billed");
-  const paid   = data.filter(r=>r.status==="Paid");
-  const open   = data.filter(r=>!["Released","Billed","Paid"].includes(r.status));
-  const unbilled = data.filter(r=>["Completed","Released"].includes(r.status));
-  $("#money").innerHTML = `
-    <div><b>${open.length}</b><span>Units still in the shop</span></div>
-    <div><b>${peso(unbilled.reduce((a,r)=>a+tot(r),0))}</b><span>Done but not yet billed</span></div>
-    <div><b style="color:var(--bad)">${peso(billed.reduce((a,r)=>a+tot(r),0))}</b><span>Billed, awaiting payment</span></div>
-    <div><b style="color:var(--ok)">${peso(paid.reduce((a,r)=>a+tot(r),0))}</b><span>Collected</span></div>`;
-
-  // client filter + datalist
-  const clients = [...new Set(data.map(r=>r.client).filter(Boolean))].sort();
-  const cur = $("#fClient").value;
-  $("#fClient").innerHTML = `<option value="">All clients</option>` + clients.map(c=>`<option ${c===cur?"selected":""}>${esc(c)}</option>`).join("");
-  $("#clientList").innerHTML = clients.map(c=>`<option value="${esc(c)}">`).join("");
-  const uniq = arr => [...new Set(arr.filter(Boolean))].sort();
-  $("#partList").innerHTML  = uniq(data.flatMap(r=>(r.partsList||[]).map(p=>p.desc))).map(v=>`<option value="${esc(v)}">`).join("");
-  const rosterNames = new Set(ROSTER.map(r=>r.name.toLowerCase()));
-  $("#staffList").innerHTML = ROSTER.map(r=>`<option value="${esc(r.name)}" label="${esc(r.position)}">`).join("")
-    + uniq(data.flatMap(r=>[r.mechanic,...(r.personnel||[]).map(p=>p.name)])).filter(v=>!rosterNames.has(v.toLowerCase())).map(v=>`<option value="${esc(v)}">`).join("");
-
-  // table
-  const rows = filtered();
-  $("#rows").innerHTML = rows.length ? rows.map(r=>{
-    const st = STAGES.find(s=>s.k===r.status)||STAGES[0], d = daysIn(r);
-    return `<tr>
-      <td><b>${esc(r.joNo)}</b></td><td>${esc(r.dateIn)}</td><td>${esc(r.client)}</td>
-      <td>${esc(r.unit)}<br><small>${esc(r.plate)}</small></td><td>${esc(r.scope)}</td>
-      <td>${shortList(r.partsList||[], p=>`<li>${esc(p.desc)} ×${esc(p.qty)} ${esc(p.uom)}</li>`) || "<small>—</small>"}</td>
-      <td>${r.mechanic?`<div class="lead">${esc(r.mechanic)}</div>`:""}
-          ${shortList(r.personnel||[], p=>`<li>${esc(p.name)}${p.position?` <small>(${esc(p.position)})</small>`:""}</li>`)}</td>
-      <td><span class="pill" style="background:${st.c}22;color:${st.c}">${esc(r.status)}</span></td>
-      <td class="${d>14&&!r.dateOut?"age-bad":""}">${d}</td>
-      <td class="num">${peso(r.parts)}</td><td class="num">${peso(r.labor)}</td>
-      <td class="num"><b>${peso(tot(r))}</b></td><td>${esc(r.soa)}${(r.proofs||[]).length||r.proofLink?`<br><span class="pill pf-pill">Proof ✓ ${(r.proofs||[]).length||"link"}</span>`:""}</td>
-      <td class="act"><button class="btn-ghost" data-id="${r.id}">${unlocked?"Edit":"View"}</button></td></tr>`;
-  }).join("") : `<tr><td colspan="14" class="empty">No job orders here yet. ${unlocked?"Click “New job order” to add one.":"Unlock editing to add the first one."}</td></tr>`;
-  document.querySelectorAll("#rows button[data-id]").forEach(b=>b.onclick=()=>openForm(b.dataset.id));
-}
-
-/* ---------- form ---------- */
-$("#statusSel").innerHTML = STAGES.map(s=>`<option>${s.k}</option>`).join("");
-function openForm(id){
-  editingId = id||null;
-  const f = $("#frm"); f.reset();
-  const r = id ? data.find(x=>x.id===id) : {joNo:nextJoNo(), dateIn:today(), status:"Received", parts:0, labor:0};
-  for(const [k,v] of Object.entries(r)) if(f.elements[k] && typeof v!=="object") f.elements[k].value = v??"";
-  $("#partsBody").innerHTML = ""; $("#persBody").innerHTML = "";
-  (r.partsList||[]).forEach(p=>addLine("parts",p));
-  (r.personnel||[]).forEach(p=>addLine("pers",p));
-  recalc();
-  curProofs = (r.proofs||[]).slice(); pendingProofs = []; removedProofs = [];
-  $("#dlgTitle").textContent = id ? `Job order ${r.joNo}` : "New job order";
-  [...f.elements].forEach(el=>{ if(el.name!=="joNo") el.disabled = !unlocked; });
-  $("#btnSave").style.display = unlocked?"":"none";
-  $("#btnDel").style.display  = (unlocked&&id)?"":"none";
-  renderProofs();
-  $("#dlg").showModal();
-}
-$("#btnSave").onclick = async ()=>{
-  const f = $("#frm");
-  if(!f.reportValidity()) return;
-  const rec = Object.fromEntries(new FormData(f).entries());
-  rec.joNo = f.elements.joNo.value;
-  recalc();
-  rec.partsList = readLines("parts");
-  rec.personnel = readLines("pers");
-  rec.parts = +f.elements.parts.value||0; rec.labor = +f.elements.labor.value||0;
-  if(editingId) rec.id = editingId; else rec.createdAt = new Date().toISOString();
-  // auto-fill dates when status moves forward
-  if(rec.status==="Completed" && !rec.dateDone) rec.dateDone = today();
-  if(rec.status==="Released"  && !rec.dateOut)  rec.dateOut  = today();
-  if(rec.status==="Paid"      && !rec.datePaid) rec.datePaid = today();
-  const keep = curProofs.filter(m=>!removedProofs.includes(m.id));
-  if(rec.status==="Paid" && !keep.length && !pendingProofs.length && !rec.proofLink
-     && !confirm("Status is Paid but no proof of payment is attached. Save anyway?")) return;
-  const btn = $("#btnSave"); btn.disabled = true; btn.textContent = "Saving…";
-  try{
-    if(!rec.id) rec.id = store.newId();
-    const added = [];
-    for(const p of pendingProofs){
-      const pid = await proofStore.add({joId:rec.id, joNo:rec.joNo, client:rec.client||"", name:p.name, type:p.type, size:p.size, dataUrl:p.dataUrl, uploadedAt:new Date().toISOString()});
-      added.push({id:pid, name:p.name, type:p.type, size:p.size, uploadedAt:new Date().toISOString()});
-    }
-    for(const id of removedProofs) await proofStore.remove(id);
-    rec.proofs = keep.concat(added);
-    await store.upsert(rec); $("#dlg").close(); toast(`Saved ${rec.joNo}`);
-  }
-  catch(e){ toast("Not saved: "+e.message); }
-  finally{ btn.disabled = false; btn.textContent = "Save job order"; }
-};
-$("#btnDel").onclick = async ()=>{
-  const r = data.find(x=>x.id===editingId);
-  if(!confirm(`Delete ${r.joNo}? This cannot be undone.`)) return;
-  for(const m of (r.proofs||[])) { try{ await proofStore.remove(m.id); }catch(e){} }
-  await store.remove(editingId); $("#dlg").close(); toast(`Deleted ${r.joNo}`);
-};
-$("#btnCancel").onclick = ()=>$("#dlg").close();
-
-/* ---------- PIN lock ---------- */
-$("#btnLock").onclick = ()=>{
-  if(unlocked){ unlocked=false; $("#btnLock").textContent="Unlock editing"; render(); return; }
-  if(prompt("Enter PIN to edit")===EDIT_PIN){ unlocked=true; $("#btnLock").textContent="Lock editing"; render(); toast("Editing unlocked"); }
-  else toast("Wrong PIN");
-};
-$("#btnNew").onclick = ()=>{ if(!unlocked) return toast("Unlock editing first"); openForm(); };
-
-/* ---------- toolbar ---------- */
-$("#q").oninput = render; $("#fClient").onchange = render;
-$("#btnClear").onclick = ()=>{ $("#q").value=""; $("#fClient").value=""; stageFilter=""; render(); };
-/* =====================================================================
-   DETAILED PRINT: every JO with full parts + manpower breakdown
-   ===================================================================== */
-/* Group consecutive personnel rows that share the same task.
-   A blank task under a filled one counts as the same (combined) task. */
-function taskGroups(pers){
-  const groups = [];
-  pers.forEach(p=>{
-    const t = (p.task||"").trim(), g = groups[groups.length-1];
-    if(g && (t==="" || t.toLowerCase()===g.task.toLowerCase())) g.items.push(p);
-    else groups.push({task:t, items:[p]});
-  });
-  return groups;
-}
-function joBlock(r){
-  const parts = r.partsList||[], pers = r.personnel||[];
-  const pTot = parts.length ? parts.reduce((a,p)=>a+(+p.qty||0)*(+p.cost||0),0) : (+r.parts||0);
-  const lTot = pers.length  ? pers.reduce((a,p)=>a+(+p.hours||0)*(+p.rate||0),0) : (+r.labor||0);
-  const partRows = parts.length
-    ? parts.map((p,i)=>`<tr><td>${i+1}</td><td>${esc(p.desc)}</td><td>${esc(p.partNo)}</td>
-        <td class="num">${esc(p.qty)}</td><td>${esc(p.uom)}</td><td class="num">${peso(p.cost)}</td>
-        <td>${esc(p.source)}</td><td class="num">${peso((+p.qty||0)*(+p.cost||0))}</td></tr>`).join("")
-    : `<tr><td>1</td><td colspan="6"><i>${pTot?"Parts (lump sum, no itemized list)":"No parts used"}</i></td><td class="num">${peso(pTot)}</td></tr>`;
-  let n = 0;
-  const persRows = pers.length
-    ? taskGroups(pers).map(g=>{
-        // Same task (or blank task under it) = combined work → one merged Task cell
-        const dates = [...new Set(g.items.map(p=>p.date).filter(Boolean))], oneDate = dates.length<=1, rs = g.items.length;
-        return g.items.map((p,i)=>`<tr><td>${++n}</td><td>${esc(p.name)}</td><td>${esc(p.position)}</td>
-          ${i===0?`<td rowspan="${rs}" class="mg">${esc(g.task)}</td>`:""}
-          ${oneDate?(i===0?`<td rowspan="${rs}" class="mg">${esc(dates[0]||"")}</td>`:""):`<td>${esc(p.date)}</td>`}
-          <td class="num">${esc(p.hours)}</td><td class="num">${peso(p.rate)}</td>
-          <td class="num">${peso((+p.hours||0)*(+p.rate||0))}</td></tr>`).join("");
-      }).join("")
-    : `<tr><td>1</td><td colspan="6"><i>${lTot?"Labor (lump sum, no itemized manpower)":"No manpower recorded"}</i></td><td class="num">${peso(lTot)}</td></tr>`;
-  const qtyTot = parts.reduce((a,p)=>a+(+p.qty||0),0), hrTot = pers.reduce((a,p)=>a+(+p.hours||0),0);
-  return `<div class="jo">
-    <div class="jo-h"><span>${esc(r.joNo)} · ${esc(r.client)}</span><span>${esc(r.status)}</span></div>
-    <div class="jo-info">
-      <div class="w2"><b>Unit / Plate:</b>${esc(r.unit)} ${r.plate?"· "+esc(r.plate):""}</div>
-      <div><b>Contact:</b>${esc(r.contact)||"—"}</div>
-      <div><b>Lead mechanic / foreman:</b>${esc(r.mechanic)||"—"}</div>
-      <div><b>Date received:</b>${esc(r.dateIn)||"—"}</div>
-      <div><b>Date completed:</b>${esc(r.dateDone)||"—"}</div>
-      <div><b>Date released:</b>${esc(r.dateOut)||"—"}</div>
-      <div><b>Days in shop · SOA no.:</b>${daysIn(r)} · ${esc(r.soa)||"—"}</div>
-      <div class="w4"><b>Complaint / scope of work:</b>${esc(r.scope)||"—"}</div>
-      ${r.remarks?`<div class="w4"><b>Remarks:</b>${esc(r.remarks)}</div>`:""}
-      ${r.datePaid||(r.proofs||[]).length||r.proofLink?`<div class="w4"><b>Payment:</b>${r.datePaid?"Paid "+esc(r.datePaid):"—"}${(r.proofs||[]).length?` · Proof attached: ${r.proofs.map(m=>esc(m.name)).join(", ")}`:""}${r.proofLink?" · Proof link on file":""}</div>`:""}
-    </div>
-    <div class="jo-sec"><h4>A. Parts utilized</h4>
-      <table class="pt"><colgroup><col style="width:4%"><col style="width:24%"><col style="width:12%"><col style="width:7%"><col style="width:7%"><col style="width:15%"><col style="width:14%"><col style="width:17%"></colgroup><thead><tr><th>#</th><th>Description</th><th>Part no.</th><th>Qty</th><th>Unit</th><th>Unit cost</th><th>Source / PR</th><th>Amount</th></tr></thead>
-      <tbody>${partRows}</tbody>
-      <tfoot><tr><td colspan="3" style="text-align:right">Total parts</td><td class="num">${parts.length?qtyTot:""}</td><td colspan="3"></td><td class="num">${peso(pTot)}</td></tr></tfoot></table>
-    </div>
-    <div class="jo-sec"><h4>B. Manpower / labor</h4>
-      <table class="pt"><colgroup><col style="width:4%"><col style="width:17%"><col style="width:15%"><col style="width:18%"><col style="width:14%"><col style="width:7%"><col style="width:11%"><col style="width:14%"></colgroup><thead><tr><th>#</th><th>Name</th><th>Position</th><th>Task done</th><th>Date</th><th>Hrs</th><th>Rate/hr</th><th>Amount</th></tr></thead>
-      <tbody>${persRows}</tbody>
-      <tfoot><tr><td colspan="5" style="text-align:right">Total labor</td><td class="num">${pers.length?hrTot:""}</td><td></td><td class="num">${peso(lTot)}</td></tr></tfoot></table>
-    </div>
-    <div class="gt"><span>A. Parts: <b>${peso(pTot)}</b></span><span>B. Labor: <b>${peso(lTot)}</b></span><span>TOTAL (A+B): <b>${peso(pTot+lTot)}</b></span></div>
+/* ---------------- print ---------------- */
+function printQuote(q){
+  const s=Store.settings, c=calc(q), cu=Store.customers.find(x=>x.id===q.customerId)||{};
+  const sec=(title,rows,start)=>{ if(!rows||!rows.filter(r=>r.desc||n2(r.price)).length) return {h:"",n:start};
+    let h=`<tr class="sh"><td colspan="6">${title}</td></tr>`, n=start;
+    rows.filter(r=>r.desc||n2(r.price)).forEach(r=>{ n++; h+=`<tr><td style="text-align:center">${n}</td><td>${esc(r.desc)}</td><td style="text-align:center">${esc(r.qty)}</td><td style="text-align:center">${esc(r.unit)}</td><td class="num">${num(r.price)}</td><td class="num">${num(n2(r.qty)*n2(r.price))}</td></tr>`; });
+    return {h,n}; };
+  const a=sec("PARTS & MATERIALS",q.parts,0), b=sec("LABOR",q.labor,a.n), o=sec("OTHER CHARGES",q.other,b.n);
+  const terms=(q.terms||"").split("\n").map(t=>t.trim()).filter(Boolean);
+  let tot=`<tr><td>Gross amount</td><td class="num">${num(c.gross)}</td></tr>`;
+  if(c.disc) tot+=`<tr><td>Less: discount${q.discType==="pct"?" ("+n2(q.discount)+"%)":""}</td><td class="num">(${num(c.disc)})</td></tr>`;
+  if(q.vatMode==="exclusive") tot+=`<tr><td>Net of VAT</td><td class="num">${num(c.net)}</td></tr><tr><td>Add: VAT ${s.vatRate}%</td><td class="num">${num(c.vat)}</td></tr>`;
+  if(q.vatMode==="inclusive") tot+=`<tr><td>VATable sales</td><td class="num">${num(c.vatable)}</td></tr><tr><td>VAT ${s.vatRate}% (included)</td><td class="num">${num(c.vat)}</td></tr>`;
+  tot+=`<tr class="g"><td>TOTAL AMOUNT (PHP)</td><td class="num">${num(c.total)}</td></tr>`;
+  $("printArea").innerHTML=`<div class="pq">
+   <div class="hd"><div class="lg">BB</div><div><div class="co">${esc(s.company)}</div><div class="dv">${esc(s.division)}</div><div class="ad">${esc(s.address)}${s.contact?" · "+esc(s.contact):""}</div></div></div>
+   <div class="gold"></div>
+   <h2>REPAIR QUOTATION</h2>
+   <table class="info"><tr>
+     <td style="width:58%"><table>
+       <tr><td class="k">To:</td><td><b>${esc(cu.name||"")}</b>${cu.address?"<br>"+esc(cu.address):""}</td></tr>
+       <tr><td class="k">Attention:</td><td>${esc(q.attn)}${cu.position&&q.attn===cu.contact?", "+esc(cu.position):""}</td></tr>
+       ${q.cc?`<tr><td class="k">CC:</td><td>${esc(q.cc)}</td></tr>`:""}
+     </table></td>
+     <td><table>
+       <tr><td class="k">Quotation No.:</td><td><b>${esc(q.no)}</b></td></tr>
+       <tr><td class="k">Date:</td><td>${fmtDate(q.date)}</td></tr>
+       <tr><td class="k">Valid until:</td><td>${fmtDate(addDays(q.date,q.validity))}</td></tr>
+       ${q.ref?`<tr><td class="k">Ref / JO No.:</td><td>${esc(q.ref)}</td></tr>`:""}
+     </table></td></tr></table>
+   <div class="box"><table class="info">
+     <tr><td class="k">Unit:</td><td>${esc(q.unit)}</td><td class="k">Plate / Serial:</td><td>${esc(q.plate)}</td><td class="k">Odo / HM:</td><td>${esc(q.odo)}</td></tr>
+     ${q.findings?`<tr><td class="k">Findings:</td><td colspan="5" style="white-space:pre-wrap">${esc(q.findings)}</td></tr>`:""}
+     ${q.scope?`<tr><td class="k">Scope of work:</td><td colspan="5" style="white-space:pre-wrap">${esc(q.scope)}</td></tr>`:""}
+   </table></div>
+   <table class="it"><tr><th style="width:30px">#</th><th>Description</th><th style="width:50px">Qty</th><th style="width:55px">Unit</th><th style="width:95px">Unit Price</th><th style="width:105px">Amount</th></tr>
+     ${a.h}${b.h}${o.h}</table>
+   <table class="tot">${tot}</table>
+   <div class="words"><b>Amount in words:</b> ${esc(amountInWords(c.total))}</div>
+   ${terms.length?`<div class="terms"><b>Terms &amp; Conditions:</b><ol>${terms.map(t=>`<li>${esc(t)}</li>`).join("")}</ol></div>`:""}
+   <div class="sig">
+     <div>Prepared by:<div class="ln">${esc(s.p1n)}</div><div class="tt">${esc(s.p1t)}</div></div>
+     <div>Noted by:<div class="ln">${esc(s.p2n)}</div><div class="tt">${esc(s.p2t)}</div></div>
+     <div>Approved by:<div class="ln">${esc(s.p3n)}</div><div class="tt">${esc(s.p3t)}</div></div>
+   </div>
+   <div class="conf"><b>CONFORME:</b> I have read and agree to this quotation and authorize the repair work stated above.
+     <div class="sig" style="margin-top:6px"><div><div class="ln">Signature over printed name</div></div><div><div class="ln">Position</div></div><div><div class="ln">Date</div></div></div>
+   </div>
+   <div class="ft">${esc(s.company)} · ${esc(s.division)} · Quotation ${esc(q.no)}</div>
   </div>`;
+  const old=document.title; document.title=q.no+" - "+(cu.name||"Quotation");
+  setTimeout(()=>{ window.print(); document.title=old; },100);
 }
 
-function buildPrint(list, single){
-  const now = new Date().toLocaleString("en-PH",{dateStyle:"long",timeStyle:"short"});
-  const filt = [stageFilter&&`Status: ${stageFilter}`, $("#fClient").value&&`Client: ${$("#fClient").value}`, $("#q").value&&`Search: "${$("#q").value}"`].filter(Boolean).join(" · ");
-  const tot = r => (+r.parts||0)+(+r.labor||0);
-  const head = `<div class="ph"><div class="co">BIGBEN GROUP OF COMPANIES · PEMR Motorpool Division</div>
-    <div class="t">${single?"Job Order Repair Report":"External Client Repairs – Detailed Report"}</div>
-    <small>National Road Dampol 1st, Pulilan, Bulacan · Printed ${esc(now)}${!single&&filt?" · "+esc(filt):""}</small></div>`;
-  /* Page-1 summary table removed per request; each JO prints as its own detailed block */
-  // Client name shows on the line if the printout covers only one client
-  const clients = [...new Set(list.map(r=>r.client).filter(Boolean))];
-  const clientName = clients.length===1 ? esc(clients[0]) : "";
-  const sig = (label, who) => `<div><span class="sl">${label}</span><div class="sline"></div>
-      <b>${who||"&nbsp;"}</b><br><small>Signature over printed name &amp; date</small></div>`;
-  const conforme = `<div class="conf ${single?"c3":"c2"}">
-      ${single ? sig("Released by:", "") : ""}
-      ${sig("Received and acknowledged by:", clientName ? clientName+"<br><small>(Client)</small>" : "Client")}
-      ${sig("Received by:", "Accounting Department")}
-    </div>`;
-  $("#printArea").innerHTML = head + list.map(joBlock).join("");
-  $("#printAck").innerHTML = conforme;
+/* ---------------- dashboard ---------------- */
+function renderDash(){
+  const qs=Store.quotes, all=qs.map(q=>({...q,es:effStatus(q),t:calc(q).total}));
+  const sumOf=f=>all.filter(f).reduce((a,q)=>a+q.t,0), cnt=f=>all.filter(f).length;
+  const decided=cnt(q=>["Approved","Converted","Rejected"].includes(q.es)), won=cnt(q=>["Approved","Converted"].includes(q.es));
+  const ym=todayStr().slice(0,7);
+  $("kpis").innerHTML=[
+    ["Total quotations",all.length,peso(sumOf(()=>true))+" quoted"],
+    ["This month",cnt(q=>(q.date||"").startsWith(ym)),peso(sumOf(q=>(q.date||"").startsWith(ym)))],
+    ["Awaiting reply",cnt(q=>q.es==="Sent"),peso(sumOf(q=>q.es==="Sent"))],
+    ["Approved / Converted",won,peso(sumOf(q=>["Approved","Converted"].includes(q.es)))],
+    ["Win rate",decided?Math.round(won/decided*100)+"%":"—",`${won} of ${decided} decided`]
+  ].map(k=>`<div class="kpi"><div class="l">${k[0]}</div><div class="v">${k[1]}</div><div class="s">${k[2]}</div></div>`).join("");
+  const sts=["Draft","Sent","Approved","Converted","Rejected","Expired"], mx=Math.max(1,...sts.map(s=>cnt(q=>q.es===s)));
+  $("byStatus").innerHTML=sts.map(s=>{ const n=cnt(q=>q.es===s); return `<div style="margin-bottom:8px"><div class="row" style="justify-content:space-between"><span class="st st-${s}">${STATUS_LABEL[s]}</span><span>${n} · ${peso(sumOf(q=>q.es===s))}</span></div><div class="bar" style="margin-top:4px"><span style="width:${n/mx*100}%"></span></div></div>`; }).join("");
+  const byC={}; all.forEach(q=>{ const k=custName(q.customerId); byC[k]=byC[k]||{n:0,v:0,w:0}; byC[k].n++; byC[k].v+=q.t; if(["Approved","Converted"].includes(q.es)) byC[k].w+=q.t; });
+  const top=Object.entries(byC).sort((a,b)=>b[1].v-a[1].v).slice(0,6);
+  $("byCustomer").innerHTML= top.length ? `<table class="list"><tr><th>Customer</th><th class="num">Quotes</th><th class="num">Quoted</th><th class="num">Approved</th></tr>${top.map(([k,v])=>`<tr><td>${esc(k)}</td><td class="num">${v.n}</td><td class="num">${peso(v.v)}</td><td class="num">${peso(v.w)}</td></tr>`).join("")}</table>` : `<div class="muted">No quotations yet.</div>`;
+  const fu=all.filter(q=>["Sent","Expired","Draft","Approved"].includes(q.es)).sort((a,b)=>(a.date||"").localeCompare(b.date||""));
+  $("followUp").innerHTML= fu.length ? listHTML(fu, true) : `<div class="muted">Nothing to follow up. Drafts, sent, expired and approved-but-not-converted quotes show here.</div>`;
 }
-
-/* Measure the printout at A4 printable size (194 × 281 mm). If it overflows
-   by up to ~45%, shrink it so everything incl. signatories stays on page 1. */
-function fitToPage(){
-  // Text stays at 12pt minimum, so no shrinking. Long JOs continue on page 2;
-  // the whole signatory block always stays together.
-  document.documentElement.style.setProperty("--fit", 1);
-  return 1;
+function listHTML(rows, compact){
+  const note=q=>{ const exp=addDays(q.date,q.validity); if(q.es==="Draft") return "Not yet sent"; if(q.es==="Sent") return "Valid until "+fmtDate(exp); if(q.es==="Expired") return "Expired "+fmtDate(exp)+" — revalidate"; if(q.es==="Approved") return "Approved — open a JO"; return ""; };
+  return `<table class="list"><tr><th>Quote No.</th><th>Date</th><th>Customer</th><th>Unit</th><th>Plate</th><th class="num">Total</th><th>Status</th>${compact?"<th>Action</th>":"<th></th>"}</tr>
+   ${rows.map(q=>`<tr style="cursor:pointer" data-open="${esc(q.id)}"><td><b>${esc(q.no)}</b></td><td>${esc(q.date)}</td><td>${esc(custName(q.customerId))}</td><td>${esc(q.unit)}</td><td>${esc(q.plate)}</td><td class="num">${peso(q.t)}</td><td><span class="st st-${q.es}">${STATUS_LABEL[q.es]}</span></td>
+   <td>${compact?esc(note(q)):`<button class="btn ghost small" data-print="${esc(q.id)}">🖨</button>`}</td></tr>`).join("")}</table>`;
 }
-window.addEventListener("afterprint", ()=>document.documentElement.style.setProperty("--fit",1));
+document.addEventListener("click",e=>{
+  const p=e.target.closest("[data-print]"); if(p){ e.stopPropagation(); const q=Store.quotes.find(x=>x.id===p.dataset.print); if(q) printQuote(q); return; }
+  const o=e.target.closest("[data-open]"); if(o) openQuote(o.dataset.open);
+});
 
-$("#btnImport").onclick = importPastBillings;
-/* Paper orientation (remembered on this computer) */
-function setPaper(o){
-  o = o==="landscape" ? "landscape" : "portrait";
-  document.querySelectorAll(".paperSel").forEach(x=>x.value=o);
-  $("#pageStyle").textContent = `@media print{@page{size:A4 ${o};margin:10mm}}`;
-  try{ localStorage.setItem("paperOrientation", o); }catch(e){}
+/* ---------------- list ---------------- */
+function filtered(){
+  const s=$("fSearch").value.toLowerCase().trim(), st=$("fStatus").value, cu=$("fCust").value, f=$("fFrom").value, t=$("fTo").value;
+  return Store.quotes.map(q=>({...q,es:effStatus(q),t:calc(q).total})).filter(q=>{
+    if(st && q.es!==st) return false; if(cu && q.customerId!==cu) return false;
+    if(f && q.date<f) return false; if(t && q.date>t) return false;
+    if(s && ![q.no,custName(q.customerId),q.unit,q.plate,q.ref,q.attn].join(" ").toLowerCase().includes(s)) return false;
+    return true; }).sort((a,b)=>(b.date||"").localeCompare(a.date||"")||(b.no||"").localeCompare(a.no||""));
 }
-document.querySelectorAll(".paperSel").forEach(x=>x.onchange=()=>setPaper(x.value));
-try{ setPaper(localStorage.getItem("paperOrientation")||"portrait"); }catch(e){ setPaper("portrait"); }
-
-$("#btnPrint").onclick = ()=>{
-  const list = filtered();
-  if(!list.length) return toast("No job orders to print");
-  buildPrint(list,false); fitToPage(); window.print();
+function renderList(){
+  const r=filtered(); const tot=r.reduce((a,q)=>a+q.t,0);
+  $("listTable").innerHTML = r.length ? listHTML(r,false)+`<div class="muted" style="margin-top:8px">${r.length} quotation(s) · ${peso(tot)}</div>` : `<div class="muted">No quotations match.</div>`;
+}
+["fSearch","fStatus","fCust","fFrom","fTo"].forEach(id=>$(id).addEventListener("input",renderList));
+$("fStatus").innerHTML=`<option value="">All statuses</option>`+[...STATUSES,"Expired"].map(s=>`<option value="${s}">${STATUS_LABEL[s]}</option>`).join("");
+$("csvBtn").onclick=()=>{
+  const r=filtered(), hdr=["Quote No","Date","Valid Until","Customer","Attention","Unit","Plate/Serial","Ref/JO","Status","Parts","Labor","Other","Discount","VAT","Total"];
+  const lines=[hdr].concat(r.map(q=>{ const c=calc(q); return [q.no,q.date,addDays(q.date,q.validity),custName(q.customerId),q.attn,q.unit,q.plate,q.ref,STATUS_LABEL[q.es],c.parts,c.labor,c.other,c.disc,c.vat,c.total]; }));
+  const csv=lines.map(l=>l.map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(",")).join("\r\n");
+  download("quotations_"+todayStr()+".csv","\ufeff"+csv,"text/csv");
 };
-$("#btnPrintOne").onclick = ()=>{
-  const f = $("#frm");
-  // print what is on screen (includes unsaved edits)
-  const r = {};
-  [...f.elements].forEach(el=>{ if(el.name) r[el.name] = el.value; }); r.partsList = readLines("parts"); r.personnel = readLines("pers");
-  r.parts = +f.elements.parts.value||0; r.labor = +f.elements.labor.value||0;
-  $("#dlg").close(); buildPrint([r],true); fitToPage(); window.print();
+function download(name,data,type){ const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([data],{type})); a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000); }
+
+/* ---------------- customers ---------------- */
+let custEdit=null, custFromEditor=false;
+function renderCust(){
+  const rows=Store.customers.slice().sort((a,b)=>a.name.localeCompare(b.name));
+  $("custTable").innerHTML = `<table class="list"><tr><th>Customer</th><th>Contact</th><th>Address</th><th>Phone / Email</th><th class="num">Quotes</th><th class="num">Approved value</th></tr>
+   ${rows.map(c=>{ const qs=Store.quotes.filter(q=>q.customerId===c.id); const w=qs.filter(q=>["Approved","Converted"].includes(effStatus(q))).reduce((a,q)=>a+calc(q).total,0);
+     return `<tr style="cursor:pointer" data-cust="${esc(c.id)}"><td><b>${esc(c.name)}</b></td><td>${esc(c.contact)}${c.position?"<br><span class='muted'>"+esc(c.position)+"</span>":""}</td><td>${esc(c.address)}</td><td>${esc(c.phone)}${c.email?"<br>"+esc(c.email):""}</td><td class="num">${qs.length}</td><td class="num">${peso(w)}</td></tr>`; }).join("")}</table>`;
+}
+document.addEventListener("click",e=>{ const r=e.target.closest("[data-cust]"); if(r) openCust(r.dataset.cust,false); });
+function openCust(id,fromEditor){
+  if(!id && !unlocked) return toast("Unlock editing first");
+  custEdit = id ? {...Store.customers.find(c=>c.id===id)} : {id:null,name:"",contact:"",position:"",address:"",phone:"",email:"",tin:"",cc:""};
+  custFromEditor=fromEditor;
+  $("custModalTitle").textContent = id ? "Edit customer" : "New customer";
+  [["c_name","name"],["c_contact","contact"],["c_pos","position"],["c_addr","address"],["c_phone","phone"],["c_email","email"],["c_tin","tin"],["c_cc","cc"]].forEach(([el,f])=>{ $(el).value=custEdit[f]||""; $(el).disabled=!unlocked; });
+  $("custSave").disabled=!unlocked; $("custDel").disabled=!unlocked; $("custDel").classList.toggle("hidden",!id);
+  $("custModal").classList.add("show");
+}
+$("addCust").onclick=()=>openCust(null,false);
+$("custSave").onclick=async()=>{
+  const name=$("c_name").value.trim(); if(!name) return toast("Name is required");
+  Object.assign(custEdit,{name,contact:$("c_contact").value.trim(),position:$("c_pos").value.trim(),address:$("c_addr").value.trim(),phone:$("c_phone").value.trim(),email:$("c_email").value.trim(),tin:$("c_tin").value.trim(),cc:$("c_cc").value.trim()});
+  if(!custEdit.id){ custEdit.id=uid("c"); custEdit.created=new Date().toISOString(); }
+  await Store.put("customers",custEdit); $("custModal").classList.remove("show"); toast("Customer saved");
+  if(custFromEditor && cur){ readHeader(); cur.customerId=custEdit.id; if(!cur.attn) cur.attn=custEdit.contact; loadEditor(); }
+  refreshAll();
 };
-$("#btnCsv").onclick = ()=>{
-  const cols = ["joNo","dateIn","client","contact","unit","plate","scope","mechanic","status","parts","labor","dateDone","dateOut","soa","datePaid","remarks"];
-  const q = v => `"${String(v??"").replace(/"/g,'""')}"`;
-  const csv = [cols.concat(["partsUtilized","assignedPersonnel"]).join(",")]
-    .concat(filtered().map(r=>cols.map(c=>q(r[c])).concat([q(partsText(r)),q(persText(r))]).join(","))).join("\n");
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv"}));
-  a.download = `external-repairs-${today()}.csv`; a.click();
+$("custDel").onclick=async()=>{ if(Store.quotes.some(q=>q.customerId===custEdit.id)) return toast("Customer has quotations — cannot delete");
+  if(!confirm("Delete "+custEdit.name+"?")) return; await Store.del("customers",custEdit.id); $("custModal").classList.remove("show"); refreshAll(); };
+
+/* ---------------- settings ---------------- */
+const SET_MAP=[["s_company","company"],["s_division","division"],["s_address","address"],["s_contact","contact"],["s_prefix","prefix"],["s_vat","vatRate"],["s_valid","validity"],["s_vatmode","vatMode"],["s_terms","terms"],["s_p1n","p1n"],["s_p1t","p1t"],["s_p2n","p2n"],["s_p2t","p2t"],["s_p3n","p3n"],["s_p3t","p3t"]];
+function renderSet(){ SET_MAP.forEach(([el,f])=>{ if(document.activeElement!==$(el)) $(el).value=Store.settings[f]??""; }); }
+$("saveSet").onclick=async()=>{ const o={}; SET_MAP.forEach(([el,f])=>o[f]=["vatRate","validity"].includes(f)?n2($(el).value):$(el).value); await Store.saveSettings(o); toast("Settings saved"); refreshAll(); };
+$("backupBtn").onclick=()=>download("pemr_quotations_backup_"+todayStr()+".json",JSON.stringify({quotations:Store.quotes,customers:Store.customers,settings:Store.settings},null,1),"application/json");
+$("restoreInp").onchange=async e=>{
+  if(!unlocked){ e.target.value=""; return toast("Unlock editing first"); }
+  const f=e.target.files[0]; if(!f) return;
+  try{ const d=JSON.parse(await f.text()); if(!confirm(`Restore ${d.quotations?.length||0} quotations and ${d.customers?.length||0} customers? Existing records with the same ID will be overwritten.`)) return;
+    for(const c of d.customers||[]) await Store.put("customers",c);
+    for(const q of d.quotations||[]) await Store.put("quotations",q);
+    if(d.settings) await Store.saveSettings(d.settings);
+    toast("Restore complete"); refreshAll();
+  }catch(err){ toast("Invalid backup file"); } e.target.value="";
 };
 
-store.init();
+/* ---------------- boot ---------------- */
+function refreshAll(){
+  const v=$("fCust").value; fillCustSelect($("fCust"),v,"All customers");
+  if(cur && !$("tab-edit").classList.contains("hidden")){ const sel=$("q_cust").value; fillCustSelect($("q_cust"),sel); buildDatalists(); }
+  renderDash(); renderList(); renderCust(); renderSet();
+}
+(async()=>{
+  await Store.init();
+  const online=Store.mode==="online";
+  $("modePill").textContent=online?"● Online (Firebase)":"Local mode";
+  $("modePill").className="pill "+(online?"mode-online":"mode-local");
+  $("localBanner").classList.toggle("hidden",online);
+  newQuote(); refreshAll(); applyLock();
+})();
 </script>
 </body>
 </html>
