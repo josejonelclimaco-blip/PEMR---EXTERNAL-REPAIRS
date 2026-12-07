@@ -1,4 +1,4 @@
-<index.html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -79,6 +79,22 @@
   @media(max-width:640px){.form{grid-template-columns:1fr}}
 
   .form label.pf-up{cursor:pointer;padding:6px 12px;border-radius:4px;font-size:13px;display:inline-block;color:var(--maroon-dk);font-weight:bold}
+  .tabs{display:flex;gap:2px;padding:0 20px;background:var(--maroon-dk);border-bottom:3px solid var(--gold)}
+  .tab{background:transparent;color:#f3e3c0;border-radius:0;padding:10px 18px;font-weight:bold;border-bottom:3px solid transparent;margin-bottom:-3px}
+  .tab:hover{color:#fff}
+  .tab.on{background:var(--bg);color:var(--maroon);border-bottom-color:var(--bg)}
+  .sum-strip{display:flex;gap:28px;flex-wrap:wrap;margin-bottom:12px;padding:10px 16px;background:#fff;border-left:4px solid var(--gold)}
+  .sum-strip b{display:block;font-size:18px;color:var(--maroon)}
+  .sum-strip span{font-size:12px;color:var(--muted)}
+  table.sumt{table-layout:fixed;min-width:900px}
+  .sumt tr.grp td{background:var(--gold-lt);color:var(--maroon);font-weight:bold;border-top:2px solid var(--gold)}
+  .sumt tr.sub td{font-weight:bold;background:#faf6ea}
+  .sumt tr.grand td{font-weight:bold;background:var(--maroon);color:#fff;font-size:15px}
+  .pt.sumt{min-width:0}
+  .pt.sumt td:last-child,.pt.sumt th:last-child{border-right:1px solid #bbb}
+  .pt.sumt td.num{white-space:nowrap}
+  .pt.sumt tr.grp td{background:#f6edcf;color:#7A1F2B;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .pt.sumt tr.grand td{background:#7A1F2B;color:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .paper{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
   .paperSel{padding:7px}
   .pf-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
@@ -148,7 +164,7 @@
     header .grow~*,.toolbar,.act,.pipeline{display:none!important}
     body{background:#fff}
     th{background:#7A1F2B!important;color:#fff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-    header,.money,.tablewrap,dialog,.toast{display:none!important}
+    header,.money,.tablewrap,dialog,.toast,.tabs,#viewSummary{display:none!important}
     main{padding:0;max-width:none;zoom:var(--fit,1)}
     .print-only{display:block}
     .jo-h,.pt tfoot td,.pt th{-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -171,7 +187,13 @@
   <button class="btn-ghost" style="color:#fff;border-color:var(--gold)" id="btnLock">Unlock editing</button>
 </header>
 
+<nav class="tabs" role="tablist">
+  <button class="tab on" role="tab" data-view="viewJobs">Job orders</button>
+  <button class="tab" role="tab" data-view="viewSummary">Summary per client</button>
+</nav>
+
 <main>
+  <section id="viewJobs">
   <div class="pipeline" id="pipeline"></div>
 
   <div class="money" id="money"></div>
@@ -198,6 +220,32 @@
       <tbody id="rows"></tbody>
     </table>
   </div>
+  </section>
+
+  <section id="viewSummary" hidden>
+    <div class="toolbar">
+      <label class="paper">Client
+        <select id="sClient"><option value="">All clients</option></select></label>
+      <label class="paper">Status
+        <select id="sStatus"><option value="">All status</option></select></label>
+      <label class="paper">Repaired from <input type="date" id="sFrom"></label>
+      <label class="paper">to <input type="date" id="sTo"></label>
+      <button class="btn-ghost" id="sClear">Reset</button>
+      <div class="grow"></div>
+      <button class="btn-ghost" id="sCsv">Export CSV</button>
+      <label class="paper">Paper
+        <select class="paperSel"><option value="portrait">A4 Portrait</option><option value="landscape">A4 Landscape</option></select></label>
+      <button class="btn-maroon" id="sPrint">Print summary</button>
+    </div>
+    <div class="sum-strip" id="sumStrip"></div>
+    <div class="tablewrap">
+      <table class="sumt">
+        <colgroup><col style="width:4%"><col style="width:11%"><col style="width:16%"><col style="width:17%"><col style="width:30%"><col style="width:9%"><col style="width:13%"></colgroup>
+        <thead><tr><th>#</th><th>Date repaired</th><th>Client</th><th>Unit description</th><th>Scope of works</th><th>Status</th><th class="num">Total amount</th></tr></thead>
+        <tbody id="sumRows"></tbody>
+      </table>
+    </div>
+  </section>
 
   <div class="print-only" id="printArea"></div>
 
@@ -812,6 +860,7 @@ function filtered(){
 }
 
 function render(){
+  if(!$("#viewSummary").hidden) renderSummary();
   // pipeline
   $("#pipeline").innerHTML = STAGES.map(s=>{
     const n = data.filter(r=>r.status===s.k).length;
@@ -1031,6 +1080,120 @@ function fitToPage(){
 window.addEventListener("afterprint", ()=>document.documentElement.style.setProperty("--fit",1));
 
 $("#btnImport").onclick = importPastBillings;
+
+/* =====================================================================
+   SUMMARY PER CLIENT
+   Shows: date repaired, client, unit description, scope, status, total.
+   Date repaired = date completed (or date released / date received if
+   not yet completed).
+   ===================================================================== */
+const repairedDate = r => r.dateDone || r.dateOut || r.dateIn || "";
+const unitDesc = r => [r.unit, r.plate].filter(Boolean).join(" · ");
+const joTotal = r => (+r.parts||0) + (+r.labor||0);
+const fmtDate = d => d ? new Date(d+"T00:00:00").toLocaleDateString("en-PH",{year:"numeric",month:"short",day:"numeric"}) : "—";
+
+$("#sStatus").innerHTML = `<option value="">All status</option>` + STAGES.map(s=>`<option>${s.k}</option>`).join("");
+
+function summaryList(){
+  const c = $("#sClient").value, st = $("#sStatus").value, f = $("#sFrom").value, t = $("#sTo").value;
+  return data.filter(r=>{
+    const d = repairedDate(r);
+    if(c && r.client!==c) return false;
+    if(st && r.status!==st) return false;
+    if(f && (!d || d < f)) return false;
+    if(t && (!d || d > t)) return false;
+    return true;
+  }).sort((a,b)=>(a.client||"").localeCompare(b.client||"") || repairedDate(a).localeCompare(repairedDate(b)));
+}
+
+/* Group rows by client with a subtotal per client and one grand total */
+function summaryRows(list, forPrint){
+  if(!list.length) return `<tr><td colspan="7" class="empty">No repairs match these filters.</td></tr>`;
+  const groups = [];
+  list.forEach(r=>{ const g = groups[groups.length-1];
+    if(g && g.client===r.client) g.items.push(r); else groups.push({client:r.client, items:[r]}); });
+  const pill = r => { const s = STAGES.find(x=>x.k===r.status)||STAGES[0];
+    return forPrint ? esc(r.status) : `<span class="pill" style="background:${s.c}22;color:${s.c}">${esc(r.status)}</span>`; };
+  const multi = groups.length > 1;
+  let n = 0, html = "";
+  groups.forEach(g=>{
+    const sub = g.items.reduce((a,r)=>a+joTotal(r),0);
+    if(multi) html += `<tr class="grp"><td colspan="7">${esc(g.client||"(no client name)")} · ${g.items.length} repair${g.items.length===1?"":"s"}</td></tr>`;
+    html += g.items.map(r=>`<tr>
+      <td>${++n}</td><td>${fmtDate(repairedDate(r))}</td><td>${esc(r.client)}</td>
+      <td>${esc(unitDesc(r))||"—"}</td><td>${esc(r.scope)||"—"}</td><td>${pill(r)}</td>
+      <td class="num">${peso(joTotal(r))}</td></tr>`).join("");
+    if(multi) html += `<tr class="sub"><td colspan="6" style="text-align:right">Subtotal · ${esc(g.client||"(no client name)")}</td><td class="num">${peso(sub)}</td></tr>`;
+  });
+  const grand = list.reduce((a,r)=>a+joTotal(r),0);
+  html += `<tr class="grand"><td colspan="6" style="text-align:right">${multi?"GRAND TOTAL":"TOTAL"} · ${list.length} repair${list.length===1?"":"s"}</td><td class="num">${peso(grand)}</td></tr>`;
+  return html;
+}
+
+function renderSummary(){
+  // client choices follow the data
+  const cur = $("#sClient").value;
+  const clients = [...new Set(data.map(r=>r.client).filter(Boolean))].sort();
+  $("#sClient").innerHTML = `<option value="">All clients</option>` + clients.map(c=>`<option ${c===cur?"selected":""}>${esc(c)}</option>`).join("");
+  const list = summaryList();
+  const by = st => list.filter(r=>r.status===st).reduce((a,r)=>a+joTotal(r),0);
+  $("#sumStrip").innerHTML = `
+    <div><b>${list.length}</b><span>Repairs</span></div>
+    <div><b>${new Set(list.map(r=>r.client)).size}</b><span>Clients</span></div>
+    <div><b>${peso(list.reduce((a,r)=>a+joTotal(r),0))}</b><span>Total amount</span></div>
+    <div><b style="color:var(--bad)">${peso(by("Billed"))}</b><span>Billed, awaiting payment</span></div>
+    <div><b style="color:var(--ok)">${peso(by("Paid"))}</b><span>Paid</span></div>`;
+  $("#sumRows").innerHTML = summaryRows(list,false);
+}
+["#sClient","#sStatus","#sFrom","#sTo"].forEach(id=>$(id).onchange = renderSummary);
+$("#sClear").onclick = ()=>{ ["#sClient","#sStatus","#sFrom","#sTo"].forEach(id=>$(id).value=""); renderSummary(); };
+
+$("#sCsv").onclick = ()=>{
+  const list = summaryList();
+  if(!list.length) return toast("Nothing to export");
+  const q = v => `"${String(v??"").replace(/"/g,'""')}"`;
+  const rows = [["Date repaired","Client","Unit description","Scope of works","Status","Total amount"]]
+    .concat(list.map(r=>[repairedDate(r), r.client, unitDesc(r), r.scope, r.status, joTotal(r).toFixed(2)]));
+  rows.push(["","","","","TOTAL", list.reduce((a,r)=>a+joTotal(r),0).toFixed(2)]);
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["\ufeff"+rows.map(r=>r.map(q).join(",")).join("\n")],{type:"text/csv"}));
+  a.download = `external-repairs-summary${$("#sClient").value?"-"+$("#sClient").value.replace(/[^\w]+/g,"-"):""}-${today()}.csv`;
+  a.click();
+};
+
+function buildSummaryPrint(list){
+  const now = new Date().toLocaleString("en-PH",{dateStyle:"long",timeStyle:"short"});
+  const c = $("#sClient").value, st = $("#sStatus").value, f = $("#sFrom").value, t = $("#sTo").value;
+  const period = f||t ? `Repaired ${f?fmtDate(f):"start"} to ${t?fmtDate(t):"present"}` : "All dates";
+  const scope = [c?`Client: ${c}`:"All clients", st?`Status: ${st}`:"", period].filter(Boolean).join(" · ");
+  $("#printArea").innerHTML = `<div class="ph"><div class="co">BIGBEN GROUP OF COMPANIES · PEMR Motorpool Division</div>
+      <div class="t">Summary of External Repairs${c?" – "+esc(c):" per Client"}</div>
+      <small>National Road Dampol 1st, Pulilan, Bulacan · ${esc(scope)} · Printed ${esc(now)}</small></div>
+    <table class="pt sumt">
+      <colgroup><col style="width:4%"><col style="width:12%"><col style="width:15%"><col style="width:17%"><col style="width:26%"><col style="width:9%"><col style="width:17%"></colgroup>
+      <thead><tr><th>#</th><th>Date repaired</th><th>Client</th><th>Unit description</th><th>Scope of works</th><th>Status</th><th>Total amount</th></tr></thead>
+      <tbody>${summaryRows(list,true)}</tbody></table>`;
+  const clients = [...new Set(list.map(r=>r.client).filter(Boolean))];
+  const sig = (label, who) => `<div><span class="sl">${label}</span><div class="sline"></div>
+      <b>${who||"&nbsp;"}</b><br><small>Signature over printed name &amp; date</small></div>`;
+  $("#printAck").innerHTML = `<div class="conf c2">
+      ${sig("Received and acknowledged by:", clients.length===1 ? esc(clients[0])+"<br><small>(Client)</small>" : "Client")}
+      ${sig("Received by:", "Accounting Department")}</div>`;
+}
+$("#sPrint").onclick = ()=>{
+  const list = summaryList();
+  if(!list.length) return toast("No repairs to print");
+  buildSummaryPrint(list); window.print();
+};
+
+/* Tabs (last tab remembered on this computer) */
+function showView(v){
+  document.querySelectorAll(".tab").forEach(b=>{ const on = b.dataset.view===v; b.classList.toggle("on",on); b.setAttribute("aria-selected",on); });
+  $("#viewJobs").hidden = v!=="viewJobs"; $("#viewSummary").hidden = v!=="viewSummary";
+  if(v==="viewSummary") renderSummary();
+  try{ localStorage.setItem("activeView", v); }catch(e){}
+}
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>showView(b.dataset.view));
 /* Paper orientation (remembered on this computer) */
 function setPaper(o){
   o = o==="landscape" ? "landscape" : "portrait";
@@ -1065,6 +1228,7 @@ $("#btnCsv").onclick = ()=>{
 };
 
 store.init();
+try{ if(localStorage.getItem("activeView")==="viewSummary") showView("viewSummary"); }catch(e){}
 </script>
 </body>
 </html>
